@@ -471,7 +471,7 @@ internal static class AreaTool
             EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
-        if (tool.Paint != null)
+        if (Paints(tool))
         {
             foreach (Area row in MarkedRegion.Rows())
             {
@@ -762,7 +762,10 @@ internal static class AreaTool
             edits.SetHeight(x, z, height, weight);
         }
 
-        edits.Paint(ramp.Corners(0f), HoeTool.Ramp.PaintColor);
+        if (Paints(HoeTool.Ramp))
+        {
+            edits.Paint(ramp.Corners(0f), HoeTool.Ramp.PaintColor);
+        }
         List<TerrainSnapshot> before = [];
         if (!edits.Send(ramp.Center, ramp.Radius, before))
         {
@@ -941,6 +944,15 @@ internal static class AreaTool
         return true;
     }
 
+    /// <summary>
+    /// Whether this use paints the ground: tools with a paint do, except that Shift+click keeps the ground's paint
+    /// for the tools that shape it.
+    /// </summary>
+    private static bool Paints(HoeTool tool)
+    {
+        return tool.Paint != null && !(tool.KeepsPaintWithShift && Keys.Shift);
+    }
+
     private static TerrainEdits BuildEdits(HoeTool tool, Area area, float value, IReadOnlyDictionary<(int x, int z), float> band)
     {
         TerrainEdits edits = new();
@@ -961,7 +973,7 @@ internal static class AreaTool
             EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
-        if (tool.Paint == null)
+        if (!Paints(tool))
         {
             return edits;
         }

@@ -44,6 +44,7 @@
   "betterhoe_readout_blend": "Edge blend $1 m",
   "betterhoe_tool_smooth": "Smooth",
   "betterhoe_hint_smooth": "Smooth ground",
+  "betterhoe_hint_keep_paint": "Keep ground paint",
   "betterhoe_hint_smooth_radius": "Smoothing radius",
   "betterhoe_readout_smooth": "Smoothing radius $1 m",
   "betterhoe_piece_smooth": "Smooth ground",
