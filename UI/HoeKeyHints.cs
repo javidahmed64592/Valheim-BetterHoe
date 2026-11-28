@@ -49,6 +49,16 @@ internal static class HoeKeyHints
     private const float RowSpacing = 16f;
 
     /// <summary>
+    /// The least space between rows before the whole stack is scaled down to fit under the minimap.
+    /// </summary>
+    private const float MinRowSpacing = 4f;
+
+    /// <summary>
+    /// The gap kept between the top of the stack and the bottom of the minimap (or the screen's top).
+    /// </summary>
+    private const float TopMargin = 12f;
+
+    /// <summary>
     /// What a hint's label depends on, worked out once a frame.
     /// </summary>
     private sealed class State
@@ -375,6 +385,71 @@ internal static class HoeKeyHints
         float right = layout != null ? layout.padding.right * _keyboard.lossyScale.x : 0f;
         float bottom = layout != null ? layout.padding.bottom * _keyboard.lossyScale.y : 0f;
         _stack.position = new Vector3(corners[3].x - right, corners[3].y + bottom, corners[3].z);
+        Fit();
+    }
+
+    /// <summary>
+    /// Keeps the stack below the minimap: the rows close up, down to <see cref="MinRowSpacing"/>, and if that's
+    /// not enough the whole stack is scaled down. With room to spare it's back to its usual spacing and size.
+    /// </summary>
+    private static void Fit()
+    {
+        VerticalLayoutGroup layout = _stack.GetComponent<VerticalLayoutGroup>();
+        Transform parent = _stack.parent;
+        if (layout == null || parent == null || _stack.childCount < 2)
+        {
+            return;
+        }
+
+        // Heights in the stack's own units, before its scale.
+        float unit = parent.lossyScale.y;
+        if (unit <= 0f)
+        {
+            return;
+        }
+
+        float available = (TopLimit() - _stack.position.y) / unit;
+        int gaps = _stack.childCount - 1;
+        float rows = _stack.rect.height - (layout.spacing * gaps);
+        if (available <= 0f || rows <= 0f)
+        {
+            return;
+        }
+
+        float spacing = Mathf.Clamp((available - rows) / gaps, MinRowSpacing, RowSpacing);
+        if (Mathf.Abs(spacing - layout.spacing) > 0.5f)
+        {
+            layout.spacing = spacing;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_stack);
+        }
+
+        float scale = Mathf.Min(1f, available / (rows + (spacing * gaps)));
+        _stack.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    /// <summary>
+    /// The highest the stack may reach, in world space: just below the minimap when it's shown, otherwise just
+    /// below the top of the screen.
+    /// </summary>
+    private static float TopLimit()
+    {
+        Vector3[] corners = new Vector3[4];
+        float margin = TopMargin * _stack.parent.lossyScale.y;
+        RawImage map = Minimap.instance != null ? Minimap.instance.m_mapImageSmall : null;
+        if (map != null && map.gameObject.activeInHierarchy)
+        {
+            map.rectTransform.GetWorldCorners(corners);
+            return corners[0].y - margin;
+        }
+
+        Canvas canvas = _stack.GetComponentInParent<Canvas>();
+        if (canvas == null || canvas.rootCanvas.transform is not RectTransform screen)
+        {
+            return float.MaxValue;
+        }
+
+        screen.GetWorldCorners(corners);
+        return corners[1].y - margin;
     }
 
     private static bool Create(KeyHints keyHints)

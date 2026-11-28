@@ -68,7 +68,9 @@ Flattens the area to the height you aim at.
 | `Left-Click`   | Level the area.                                              |
 | `Middle-Click` | Lock or unlock the height, to level several areas the same. |
 
-![Level](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/level.png)
+![Level Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/level_before.png)
+
+![Level After](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/level_after.png)
 
 ### Ramp
 
@@ -82,7 +84,9 @@ Builds a constant slope between two points, with sides that blend into the groun
 | `Alt+Scroll`   | Edge blend (`Ctrl+Alt+Scroll` works too).                           |
 | `Middle-Click` | Lock or unlock the height; each end uses it if it's on.             |
 
-![Ramp](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/ramp.png)
+![Ramp Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/ramp_before.png)
+
+![Ramp After](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/ramp_after.png)
 
 ### Smooth
 
@@ -94,7 +98,9 @@ Rounds off steps and sharp edges into natural curves, such as the sides of a rai
 | `Alt+Scroll`       | Smoothing radius: 1, 2, 3, 4 or 6 m.                       |
 | `Shift+Alt+Scroll` | Noise: 0, 0.1, 0.2, 0.3, 0.5 or 0.75 m.                    |
 
-![Smooth](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/smooth.png)
+![Smooth Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/smooth_before.png)
+
+![Smooth After](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/smooth_after.png)
 
 ### Raise and Lower
 
@@ -105,13 +111,17 @@ Lifts or sinks the whole area by a fixed step.
 | `Left-Click` | Raise or lower the area.                        |
 | `Alt+Scroll` | Step: 0.1, 0.25, 0.5, 1 or 2 m.                 |
 
-![Raise](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/raise.png)
+![Raise Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/raise_before.png)
+
+![Raise After](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/raise_after.png)
 
 ### Reset Height
 
 Undoes every height change in the area, back to the natural ground. It leaves the paint alone.
 
-![Reset Height](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/reset_height.png)
+![Reset Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/reset_height_before.png)
+
+![Reset After](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/reset_height_after.png)
 
 ## Terrain Painting
 

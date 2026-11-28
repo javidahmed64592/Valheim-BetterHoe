@@ -6,6 +6,7 @@
 - **New Smooth ground tool:** rounds off steps and sharp edges, such as the sides of a raised base, into natural curves. Each click is one pass. `Alt+Scroll` sets the radius (1 to 6 m) and `Shift+Alt+Scroll` adds natural bumps (0 to 0.75 m).
 - **Keep ground paint:** `Shift+Left-Click` levels, raises, lowers or builds a ramp without painting dirt, so paths, paving and grass stay. A plain click still paints dirt.
 - **Chunk brush:** `Y` switches the area to the quarter, half or whole chunk under the crosshair, to mark or change a chunk in one go. It's held to the server's `Max Region Size`.
+- The key hints now fit below the minimap: with many hints, their rows close up, and if needed the stack shrinks, instead of running up behind the map.
 - README reorganised to follow the hoe menu, with new screenshots.
 
 ## 0.4.1
