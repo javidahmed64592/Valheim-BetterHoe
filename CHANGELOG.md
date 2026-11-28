@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
-- The `N` key takes out the hoe while the camera flies free too, so it works in BetterCamera's photo mode, which can use the hoe.
+- `N` takes out the hoe in BetterCamera's photo mode too, which can now shape the ground from the free camera.
 
 ## 0.4.0
 
