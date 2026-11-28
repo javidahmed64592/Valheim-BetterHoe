@@ -111,6 +111,12 @@ internal static class HoeKeyHints
         },
         new Hint
         {
+            // The ramp shows its blend on Alt + scroll above, which also works.
+            Keys = ["Left Ctrl", "Left Alt", ScrollIcon],
+            Label = s => EdgeBlend.Applies(s.AreaTool) ? "$betterhoe_hint_blend" : null,
+        },
+        new Hint
+        {
             Keys = ["Left Ctrl", "$KEY_BuildMenu"],
             Label = s => AreaTool.GridToggleApplies(s.Player) ? "$betterhoe_hint_grid" : null,
         },

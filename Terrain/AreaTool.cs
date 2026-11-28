@@ -66,10 +66,10 @@ internal static class AreaTool
     private static readonly List<(int x, int z, float height, float weight)> RampVertices = [];
 
     /// <summary>
-    /// Cached count of vertices that would hit vanilla's 8 m limit, for the readout.
+    /// Cached: whether any vertex would hit vanilla's 8 m limit, for the readout.
     /// </summary>
-    private static (Area area, HoeTool tool, float value) _limitKey;
-    private static int _limitCount;
+    private static (Area area, HoeTool tool, float value, float blend) _limitKey;
+    private static bool _limit;
     private static int _limitFrame = -100;
 
     /// <summary>
@@ -118,9 +118,11 @@ internal static class AreaTool
         ClearRegionKey = KeyBinding.Bind(config, "Keybinds", "Clear Marked Region", KeyCode.Backspace, KeyModifier.None,
             "Unmarks all the ground marked with Alt+Middle-Click.");
 
-        _blend = config.Bind("Ramp", "Edge Blend", 2f,
-            new ConfigDescription("Metres on each side of a ramp where the ground eases into the slope (0, 1, 2, 3, 4 or 6). " +
-                "Change it in game with Alt+Scroll while the Ramp tool is selected.",
+        MoveOldBlend(config);
+        _blend = config.Bind("Area", "Edge Blend", 2f,
+            new ConfigDescription("Metres around a change where the ground eases into it, so it meets the ground in a smooth " +
+                "curve instead of a step (0, 1, 2, 3, 4 or 6): beside a ramp, and around the area or marked ground for Level, " +
+                "Raise, Lower and Reset height. Change it in game with Ctrl+Alt+Scroll, or Alt+Scroll with the Ramp tool.",
                 new AcceptableValueRange<float>(Blends[0], Blends[Blends.Length - 1])));
 
         if (Array.IndexOf(Blends, _blend.Value) < 0)
@@ -131,6 +133,24 @@ internal static class AreaTool
         if (Array.IndexOf(Steps, _step.Value) < 0)
         {
             _step.Value = 0.5f;
+        }
+    }
+
+    /// <summary>
+    /// The blend was a Ramp setting before every height tool used it; the player's choice carries over.
+    /// </summary>
+    private static void MoveOldBlend(ConfigFile config)
+    {
+        ConfigDefinition old = new("Ramp", "Edge Blend");
+        ConfigDefinition moved = new("Area", "Edge Blend");
+        if (HarmonyLib.AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(config) is Dictionary<ConfigDefinition, string> saved
+            && saved.TryGetValue(old, out string text))
+        {
+            _ = saved.Remove(old);
+            if (!saved.ContainsKey(moved))
+            {
+                saved[moved] = text;
+            }
         }
     }
 
@@ -339,12 +359,12 @@ internal static class AreaTool
         if (!MarkedRegion.IsEmpty)
         {
             // The brush shows only the part that can be marked; with none of it, its outline shows in red.
-            Overlay.ShowRegion(_aimPoint, area, MarkedRegion.AllowedPart(area, MaxRegionSize), tool, value);
+            Overlay.ShowRegion(_aimPoint, area, MarkedRegion.AllowedPart(area, MaxRegionSize), tool, value, RegionBand(tool));
             Readout.Show(RegionReadoutText(tool, value));
             return;
         }
 
-        Overlay.Show(_aimPoint, area, tool, value);
+        Overlay.Show(_aimPoint, area, tool, value, AreaBand(tool, area));
         Readout.Show(ReadoutText(tool, area, value));
     }
 
@@ -412,7 +432,9 @@ internal static class AreaTool
     private static bool TryPlaceRegion(Player player, Piece piece, HoeTool tool, out bool placed)
     {
         placed = false;
-        List<(int x, int z)> vertices = MarkedRegion.Vertices();
+        List<(int x, int z)> core = MarkedRegion.Vertices();
+        IReadOnlyDictionary<(int x, int z), float> band = RegionBand(tool);
+        List<(int x, int z)> vertices = [.. core, .. band.Keys];
         if (!CheckAccess(player, vertices))
         {
             return true;
@@ -420,22 +442,14 @@ internal static class AreaTool
 
         float value = ToolValue(tool);
         TerrainEdits edits = new();
-        foreach ((int x, int z) in vertices)
+        foreach ((int x, int z) in core)
         {
-            switch (tool.Shape)
-            {
-                case ShapeMode.None:
-                    break;
-                case ShapeMode.Flatten:
-                    edits.SetHeight(x, z, value);
-                    break;
-                case ShapeMode.Reset:
-                    edits.ResetHeight(x, z);
-                    break;
-                default:
-                    edits.AddHeight(x, z, value);
-                    break;
-            }
+            EdgeBlend.AddEdit(edits, tool, x, z, value, 1f);
+        }
+
+        foreach (KeyValuePair<(int x, int z), float> vertex in band)
+        {
+            EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
         if (tool.Paint != null)
@@ -448,14 +462,15 @@ internal static class AreaTool
 
         Area bounds = MarkedRegion.Bounds;
         Vector3 center = new(bounds.CenterX, _aimPoint.y, bounds.CenterZ);
+        float radius = bounds.Radius + 1f + BandReach(band);
         List<TerrainSnapshot> before = [];
-        if (!edits.Send(center, bounds.Radius + 1f, before))
+        if (!edits.Send(center, radius, before))
         {
             player.Message(MessageHud.MessageType.Center, "$msg_invalidplacement");
             return true;
         }
 
-        UndoHistory.Record(tool.NameToken, center, bounds.Radius + 1f, vertices, before);
+        UndoHistory.Record(tool.NameToken, center, radius, vertices, before);
 
         PlayEffects(player, piece, center);
         placed = true;
@@ -472,7 +487,7 @@ internal static class AreaTool
             bounds.SizeZ.ToString(CultureInfo.InvariantCulture));
         text += ToolValueText(tool, value);
 
-        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower) && RegionCountAtLimit(tool, value) > 0)
+        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower) && RegionAtLimit(tool, value))
         {
             text += "\n<color=#ff8060>" + Localization.instance.Localize("$betterhoe_readout_limit") + "</color>";
         }
@@ -480,35 +495,98 @@ internal static class AreaTool
         return text;
     }
 
-    private static (int version, HoeTool tool, float value) _regionLimitKey;
-    private static int _regionLimitCount;
+    private static (int version, HoeTool tool, float value, float blend) _regionLimitKey;
+    private static bool _regionLimit;
     private static int _regionLimitFrame = -100;
 
     /// <summary>
-    /// How many of the region's vertices the edit would push past vanilla's 8 m limit.
+    /// True when the edit would push any of the region's vertices, or its blend's, past vanilla's 8 m limit.
     /// </summary>
-    private static int RegionCountAtLimit(HoeTool tool, float value)
+    private static bool RegionAtLimit(HoeTool tool, float value)
     {
-        (int, HoeTool, float) key = (MarkedRegion.Version, tool, value);
+        (int, HoeTool, float, float) key = (MarkedRegion.Version, tool, value, Blend);
         if (key.Equals(_regionLimitKey) && Time.frameCount - _regionLimitFrame < LimitRefreshFrames * 2)
         {
-            return _regionLimitCount;
+            return _regionLimit;
         }
 
-        int count = 0;
+        _regionLimit = false;
         foreach ((int x, int z) in MarkedRegion.Vertices())
         {
-            if (TerrainHeights.TryGet(x, z, out float height, out float natural)
-                && Mathf.Abs((tool.Shape == ShapeMode.Flatten ? value : height + value) - natural) > TerrainRpc.MaxLevelDelta + 0.01f)
-            {
-                count++;
-            }
+            _regionLimit |= PastLimit(tool, value, x, z, 1f);
+        }
+
+        foreach (KeyValuePair<(int x, int z), float> vertex in RegionBand(tool))
+        {
+            _regionLimit |= PastLimit(tool, value, vertex.Key.x, vertex.Key.z, vertex.Value);
         }
 
         _regionLimitKey = key;
-        _regionLimitCount = count;
         _regionLimitFrame = Time.frameCount;
-        return count;
+        return _regionLimit;
+    }
+
+    /// <summary>
+    /// True when the tool, moving the vertex by `weight`, would take it past vanilla's 8 m limit.
+    /// </summary>
+    private static bool PastLimit(HoeTool tool, float value, int x, int z, float weight)
+    {
+        return TerrainHeights.TryGet(x, z, out float height, out float natural)
+            && Mathf.Abs(EdgeBlend.Target(tool.Shape, value, height, natural, weight) - natural) > TerrainRpc.MaxLevelDelta + 0.01f;
+    }
+
+    // ----- Edge blend -----
+
+    private static readonly Dictionary<(int x, int z), float> NoBand = [];
+    private static (object shape, float blend) _bandKey;
+    private static Dictionary<(int x, int z), float> _band = NoBand;
+
+    /// <summary>
+    /// The vertices around the area that the edge blend eases into the edit, with their weights; none for tools
+    /// that don't change heights, or with no blend.
+    /// </summary>
+    private static Dictionary<(int x, int z), float> AreaBand(HoeTool tool, Area area)
+    {
+        return Band(tool, area, () => AreaVertices(area));
+    }
+
+    /// <summary>
+    /// The vertices around the marked region that the edge blend eases into the edit, with their weights.
+    /// </summary>
+    private static Dictionary<(int x, int z), float> RegionBand(HoeTool tool)
+    {
+        return Band(tool, MarkedRegion.Version, MarkedRegion.Vertices);
+    }
+
+    private static Dictionary<(int x, int z), float> Band(HoeTool tool, object shape, Func<List<(int x, int z)>> core)
+    {
+        if (!EdgeBlend.Applies(tool) || Blend <= 0f)
+        {
+            return NoBand;
+        }
+
+        (object, float) key = (shape, Blend);
+        if (!key.Equals(_bandKey))
+        {
+            _band = EdgeBlend.Band(core(), Blend);
+            _bandKey = key;
+        }
+
+        return _band;
+    }
+
+    /// <summary>
+    /// How far the blend reaches beyond the edited ground, for the radius sent with the edit.
+    /// </summary>
+    private static float BandReach(IReadOnlyDictionary<(int x, int z), float> band)
+    {
+        return band.Count > 0 ? Blend : 0f;
+    }
+
+    private static void StepBlend(int direction)
+    {
+        int index = Mathf.Clamp(Array.IndexOf(Blends, _blend.Value) + direction, 0, Blends.Length - 1);
+        _blend.Value = Blends[index];
     }
 
     // ----- Ramp -----
@@ -687,7 +765,14 @@ internal static class AreaTool
         if (scroll != 0f)
         {
             int direction = scroll > 0f ? 1 : -1;
-            if (Keys.Ctrl)
+            if (Keys.Ctrl && Keys.Alt)
+            {
+                if (EdgeBlend.Applies(tool) || tool.Shape == ShapeMode.Ramp)
+                {
+                    StepBlend(direction);
+                }
+            }
+            else if (Keys.Ctrl)
             {
                 _width.Value = Mathf.Clamp(Width + direction, 1, MaxSize);
             }
@@ -702,8 +787,7 @@ internal static class AreaTool
             }
             else if (Keys.Alt && tool.Shape == ShapeMode.Ramp)
             {
-                int index = Mathf.Clamp(Array.IndexOf(Blends, _blend.Value) + direction, 0, Blends.Length - 1);
-                _blend.Value = Blends[index];
+                StepBlend(direction);
             }
         }
 
@@ -787,30 +871,32 @@ internal static class AreaTool
         }
 
         Area area = CurrentArea();
-        List<(int x, int z)> vertices = AreaVertices(area);
+        IReadOnlyDictionary<(int x, int z), float> band = AreaBand(tool, area);
+        List<(int x, int z)> vertices = [.. AreaVertices(area), .. band.Keys];
         if (!CheckAccess(player, vertices))
         {
             return true;
         }
 
         float value = ToolValue(tool);
-        TerrainEdits edits = BuildEdits(tool, area, value);
+        TerrainEdits edits = BuildEdits(tool, area, value, band);
         Vector3 center = new(area.CenterX, _aimPoint.y, area.CenterZ);
+        float radius = area.Radius + 1f + BandReach(band);
         List<TerrainSnapshot> before = [];
-        if (!edits.Send(center, area.Radius + 1f, before))
+        if (!edits.Send(center, radius, before))
         {
             player.Message(MessageHud.MessageType.Center, "$msg_invalidplacement");
             return true;
         }
 
-        UndoHistory.Record(tool.NameToken, center, area.Radius + 1f, vertices, before);
+        UndoHistory.Record(tool.NameToken, center, radius, vertices, before);
 
         PlayEffects(player, piece, center);
         placed = true;
         return true;
     }
 
-    private static TerrainEdits BuildEdits(HoeTool tool, Area area, float value)
+    private static TerrainEdits BuildEdits(HoeTool tool, Area area, float value, IReadOnlyDictionary<(int x, int z), float> band)
     {
         TerrainEdits edits = new();
 
@@ -820,20 +906,14 @@ internal static class AreaTool
             {
                 for (int z = area.MinZ; z <= area.MaxZ; z++)
                 {
-                    switch (tool.Shape)
-                    {
-                        case ShapeMode.Flatten:
-                            edits.SetHeight(x, z, value);
-                            break;
-                        case ShapeMode.Reset:
-                            edits.ResetHeight(x, z);
-                            break;
-                        default:
-                            edits.AddHeight(x, z, value);
-                            break;
-                    }
+                    EdgeBlend.AddEdit(edits, tool, x, z, value, 1f);
                 }
             }
+        }
+
+        foreach (KeyValuePair<(int x, int z), float> vertex in band)
+        {
+            EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
         if (tool.Paint == null)
@@ -922,7 +1002,7 @@ internal static class AreaTool
             Localization.instance.Localize(tool.NameToken), area.SizeX.ToString(CultureInfo.InvariantCulture), area.SizeZ.ToString(CultureInfo.InvariantCulture));
         text += ToolValueText(tool, value);
 
-        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower) && CountAtLimit(tool, area, value) > 0)
+        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower) && AreaAtLimit(tool, area, value))
         {
             text += "\n<color=#ff8060>" + Localization.instance.Localize("$betterhoe_readout_limit") + "</color>";
         }
@@ -931,11 +1011,12 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// The readout's height or step line, with its line break, or nothing for tools without one.
+    /// The readout's height or step line and edge blend line, each with its line break, or nothing for tools
+    /// without them.
     /// </summary>
     private static string ToolValueText(HoeTool tool, float value)
     {
-        return tool.Shape switch
+        string text = tool.Shape switch
         {
             ShapeMode.Flatten => "\n" + Localization.instance.Localize(
                 _lockedHeight.HasValue ? "$betterhoe_readout_height_locked" : "$betterhoe_readout_height", Metres(value)),
@@ -943,41 +1024,40 @@ internal static class AreaTool
                 (value >= 0f ? "+" : "") + Metres(value)),
             _ => "",
         };
+
+        return EdgeBlend.Applies(tool) && Blend > 0f
+            ? text + "\n" + Localization.instance.Localize("$betterhoe_readout_blend", Metres(Blend))
+            : text;
     }
 
     /// <summary>
-    /// How many vertices of the area the edit would push past vanilla's 8 m limit, where they stop.
+    /// True when the edit would push any vertex of the area, or of its blend, past vanilla's 8 m limit, where it stops.
     /// </summary>
-    private static int CountAtLimit(HoeTool tool, Area area, float value)
+    private static bool AreaAtLimit(HoeTool tool, Area area, float value)
     {
-        (Area, HoeTool, float) key = (area, tool, value);
+        (Area, HoeTool, float, float) key = (area, tool, value, Blend);
         if (key.Equals(_limitKey) && Time.frameCount - _limitFrame < LimitRefreshFrames)
         {
-            return _limitCount;
+            return _limit;
         }
 
-        int count = 0;
+        _limit = false;
         for (int x = area.MinX; x <= area.MaxX; x++)
         {
             for (int z = area.MinZ; z <= area.MaxZ; z++)
             {
-                if (!TerrainHeights.TryGet(x, z, out float height, out float natural))
-                {
-                    continue;
-                }
-
-                float target = tool.Shape == ShapeMode.Flatten ? value : height + value;
-                if (Mathf.Abs(target - natural) > TerrainRpc.MaxLevelDelta + 0.01f)
-                {
-                    count++;
-                }
+                _limit |= PastLimit(tool, value, x, z, 1f);
             }
         }
 
+        foreach (KeyValuePair<(int x, int z), float> vertex in AreaBand(tool, area))
+        {
+            _limit |= PastLimit(tool, value, vertex.Key.x, vertex.Key.z, vertex.Value);
+        }
+
         _limitKey = key;
-        _limitCount = count;
         _limitFrame = Time.frameCount;
-        return count;
+        return _limit;
     }
 
     internal static string Metres(float value)
