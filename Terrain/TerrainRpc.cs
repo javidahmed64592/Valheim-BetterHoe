@@ -11,7 +11,7 @@ namespace BetterHoe.Terrain;
 /// </summary>
 internal static class TerrainRpc
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const string EditRpc = "BetterHoe_Edit";
     private const string RestoreRpc = "BetterHoe_Restore";
@@ -142,9 +142,15 @@ internal static class TerrainRpc
 
             if (mode == HeightMode.Reset)
             {
-                compiler.m_levelDelta[index] = 0f;
-                compiler.m_smoothDelta[index] = 0f;
-                compiler.m_modifiedHeight[index] = false;
+                // Part of the way back for the edge blend; the vertex is only unmodified once all the way.
+                float keep = 1f - Mathf.Clamp01(weight);
+                compiler.m_levelDelta[index] *= keep;
+                compiler.m_smoothDelta[index] *= keep;
+                if (keep <= 0f)
+                {
+                    compiler.m_modifiedHeight[index] = false;
+                }
+
                 continue;
             }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Edge blend for every height tool:** Level, Raise and Lower ground and Reset height now ease the ground around the area, or around marked ground, into the change in a smooth curve instead of a step, like a ramp's sides. The blend previews in violet. Change it with `Ctrl+Alt+Scroll` (0 to 6 m; 0 turns it off).
+- The ramp and the other tools share one edge blend, which moved from `[Ramp]` to `[Area]` in the config; your ramp blend carries over. On the ramp, `Alt+Scroll` still changes it.
+
 ## 0.4.1
 
 - `N` takes out the hoe in BetterCamera's photo mode too, which can now shape the ground from the free camera.

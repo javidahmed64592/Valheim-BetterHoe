@@ -103,7 +103,8 @@ internal sealed class GridOverlay
             new ConfigDescription("Opacity of the tinted surface showing the result inside the area.",
                 new AcceptableValueRange<float>(0f, 1f)));
         _blendColor = config.Bind(section, "Ramp Blend Color", new Color(0.8f, 0.45f, 1f, 0.9f),
-            "Colour (including alpha) of a ramp's edge blend: the band beside the ramp where the ground eases into it.");
+            "Colour (including alpha) of the edge blend: the band beside a ramp, or around the area or marked ground, " +
+            "where the ground eases into the change.");
         _regionColor = config.Bind(section, "Marked Region Color", new Color(0.25f, 0.9f, 0.75f, 0.9f),
             "Colour (including alpha) of the outline around ground marked with Alt+Middle-Click.");
     }
@@ -122,10 +123,13 @@ internal sealed class GridOverlay
     private int _areaFrame = -100;
     private bool _hasArea;
 
-    public void Show(Vector3 aim, Area area, HoeTool tool, float value)
+    /// <summary>
+    /// The area with the tool's result previewed over it, and the edge blend's `band` around it.
+    /// </summary>
+    public void Show(Vector3 aim, Area area, HoeTool tool, float value, IReadOnlyDictionary<(int x, int z), float> band)
     {
         ShowGrid(aim);
-        ShowArea((area, tool, value), () => BuildArea(area, tool, value, aim.y));
+        ShowArea((area, tool, value, band), () => BuildArea(area, tool, value, band, aim.y));
     }
 
     /// <summary>
@@ -165,10 +169,11 @@ internal sealed class GridOverlay
     /// that marks and unmarks) on the ground: only the part of it that can be marked, or with none of it, the
     /// whole brush outlined in red.
     /// </summary>
-    public void ShowRegion(Vector3 aim, Area brush, Area? allowed, HoeTool tool, float value)
+    public void ShowRegion(Vector3 aim, Area brush, Area? allowed, HoeTool tool, float value, IReadOnlyDictionary<(int x, int z), float> band)
     {
         ShowGrid(aim);
-        ShowArea((MarkedRegion.Version, brush, allowed, tool, value), () => BuildRegion(brush, allowed, tool, value, aim.y), RegionRefreshFrames);
+        ShowArea((MarkedRegion.Version, brush, allowed, tool, value, band), () => BuildRegion(brush, allowed, tool, value, band, aim.y),
+            RegionRefreshFrames);
     }
 
     private void ShowArea(object key, System.Action build, int refreshFrames = RefreshFrames)
@@ -276,7 +281,7 @@ internal sealed class GridOverlay
 
     // ----- Area -----
 
-    private void BuildArea(Area area, HoeTool tool, float value, float fallbackHeight)
+    private void BuildArea(Area area, HoeTool tool, float value, IReadOnlyDictionary<(int x, int z), float> band, float fallbackHeight)
     {
         MeshBuilder fill = new();
         MeshBuilder lines = new();
@@ -351,12 +356,73 @@ internal sealed class GridOverlay
             }
         }
 
+        AddBand(fill, band, (x, z) => x >= area.MinX && x <= area.MaxX && z >= area.MinZ && z <= area.MaxZ, tool, value, lift, fallbackHeight);
         _area.Apply(fill, lines);
+    }
+
+    /// <summary>
+    /// The edge blend around an area or marked region, drawn at the heights it will have: eased from the edit's
+    /// edge to the ground, and fading out towards the ground as the blend does, like a ramp's.
+    /// </summary>
+    private static void AddBand(MeshBuilder mesh, IReadOnlyDictionary<(int x, int z), float> band, System.Func<int, int, bool> inCore,
+        HoeTool tool, float value, float lift, float fallbackHeight)
+    {
+        if (band.Count == 0)
+        {
+            return;
+        }
+
+        Color color = _blendColor.Value;
+        float maxAlpha = Mathf.Clamp01(_fillAlpha.Value * 2f);
+        Dictionary<(int x, int z), (Vector3 point, Color color)> vertices = [];
+
+        (Vector3 point, Color color) Vertex(int x, int z)
+        {
+            if (vertices.TryGetValue((x, z), out (Vector3, Color) found))
+            {
+                return found;
+            }
+
+            float weight = 1f;
+            if (!inCore(x, z) && !band.TryGetValue((x, z), out weight))
+            {
+                weight = 0f;
+            }
+            if (!TerrainHeights.TryGet(x, z, out float ground, out float natural))
+            {
+                ground = natural = fallbackHeight;
+            }
+
+            float height = EdgeBlend.Target(tool.Shape, value, ground, natural, weight);
+            (Vector3, Color) vertex = (new Vector3(x, height + lift, z), new Color(color.r, color.g, color.b, maxAlpha * weight));
+            vertices[(x, z)] = vertex;
+            return vertex;
+        }
+
+        // Every cell with a blended vertex on a corner.
+        HashSet<(int x, int z)> cells = [];
+        foreach ((int x, int z) in band.Keys)
+        {
+            _ = cells.Add((x - 1, z - 1));
+            _ = cells.Add((x - 1, z));
+            _ = cells.Add((x, z - 1));
+            _ = cells.Add((x, z));
+        }
+
+        foreach ((int x, int z) in cells)
+        {
+            (Vector3 a, Color ca) = Vertex(x, z);
+            (Vector3 b, Color cb) = Vertex(x, z + 1);
+            (Vector3 c, Color cc) = Vertex(x + 1, z + 1);
+            (Vector3 d, Color cd) = Vertex(x + 1, z);
+            mesh.AddQuad(a, b, c, d, ca, cb, cc, cd);
+        }
     }
 
     // ----- Marked region -----
 
-    private void BuildRegion(Area fullBrush, Area? allowed, HoeTool tool, float value, float fallbackHeight)
+    private void BuildRegion(Area fullBrush, Area? allowed, HoeTool tool, float value, IReadOnlyDictionary<(int x, int z), float> band,
+        float fallbackHeight)
     {
         MeshBuilder fill = new();
         MeshBuilder lines = new();
@@ -475,6 +541,9 @@ internal sealed class GridOverlay
 
         AddOutline(lines, brush, (i, j) => brushGround[i, j], width, brushColor);
 
+        // A vertex is in the region when it's a corner of a marked cell.
+        AddBand(fill, band, (x, z) => MarkedRegion.Contains(x, z) || MarkedRegion.Contains(x - 1, z)
+            || MarkedRegion.Contains(x, z - 1) || MarkedRegion.Contains(x - 1, z - 1), tool, value, lift, fallbackHeight);
         _area.Apply(fill, lines);
     }
 

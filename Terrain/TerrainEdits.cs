@@ -22,7 +22,7 @@ internal enum HeightMode : byte
     Add = 1,
 
     /// <summary>
-    /// Undo every height change to the vertex, back to its natural height.
+    /// Undo the height changes to the vertex by the edit's weight (1 = all the way back to its natural height).
     /// </summary>
     Reset = 2,
 }
@@ -106,9 +106,12 @@ internal sealed class TerrainEdits
         _heights.Add(new HeightEdit(new Vector3(x, 0f, z), HeightMode.Add, delta, 1f));
     }
 
-    public void ResetHeight(float x, float z)
+    /// <summary>
+    /// Moves the vertex back towards its natural height, by `weight` (1 = all the way).
+    /// </summary>
+    public void ResetHeight(float x, float z, float weight = 1f)
     {
-        _heights.Add(new HeightEdit(new Vector3(x, 0f, z), HeightMode.Reset, 0f, 1f));
+        _heights.Add(new HeightEdit(new Vector3(x, 0f, z), HeightMode.Reset, 0f, weight));
     }
 
     /// <summary>

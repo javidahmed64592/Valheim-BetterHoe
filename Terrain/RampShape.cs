@@ -87,19 +87,7 @@ internal readonly struct RampShape(Vector3 start, Vector3 end, float width, floa
         }
 
         float half = Width / 2f;
-        if (distance <= half + 0.001f)
-        {
-            return 1f;
-        }
-
-        if (Blend <= 0f || distance >= half + Blend)
-        {
-            return 0f;
-        }
-
-        // Smoothstep, so the blend meets both the ramp and the ground without a crease.
-        float u = 1f - ((distance - half) / Blend);
-        return u * u * (3f - (2f * u));
+        return distance <= half + 0.001f ? 1f : EdgeBlend.Weight(distance - half, Blend);
     }
 
     /// <summary>

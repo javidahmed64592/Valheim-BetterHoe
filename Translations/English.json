@@ -41,6 +41,7 @@
   "betterhoe_hint_ramp_end": "Build ramp",
   "betterhoe_hint_ramp_cancel": "Cancel ramp",
   "betterhoe_hint_blend": "Edge blend",
+  "betterhoe_readout_blend": "Edge blend $1 m",
   "betterhoe_ramp_started": "Ramp start set. Click again where the ramp should end.",
   "betterhoe_ramp_cancelled": "Ramp cancelled",
   "betterhoe_ramp_too_short": "The ramp must be at least 1 m long",
