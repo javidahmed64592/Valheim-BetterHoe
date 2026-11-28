@@ -17,6 +17,7 @@ Shape terrain on a grid with the hoe: level, raise, lower, paint and reset exact
 - **Paint**: Pathen, Paved road and the new Cultivate and Reset paint tools paint exactly the area. Cultivate prepares the ground for planting without changing its height, and Reset paint removes paths, paving and cultivated ground so the grass grows back.
 - **Costs**: Shaping the ground is free and painting costs what vanilla charges, with no workbench or stonecutter needed.
 - **Mark ground**: Draw out any shape on the grid with `Alt+Middle-Click`, then level, raise, paint or reset all of it in one click.
+- **Chunk brush**: Press `Y` to switch the area to a quarter, half or whole chunk, to change or mark a chunk in one go.
 - **Preview**: See the area's outline and the surface it will have before you click, with its size and height under the crosshair.
 - **Undo and redo**: Undo terrain changes with `Ctrl+Z` and redo them with `Ctrl+Y`.
 
@@ -61,7 +62,12 @@ While ground is marked, every tool except Ramp previews its result over all of i
 | `Alt+Middle-Click` | Mark the area under the crosshair. Hold to sweep, even while running.             |
 | `Alt+Right-Click`  | Unmark the area under the crosshair. Hold to sweep.                               |
 | `Backspace`        | Clear all marked ground. With nothing marked, mark the last cleared ground again. |
+| `Y`                | Switch the brush: Width x Length, quarter chunk, half chunk or whole chunk.       |
 | `Left-Click`       | Use the selected tool on all marked ground.                                       |
+
+### Chunk Brush
+
+Press `Y` to switch the brush between the Width x Length area and a **quarter chunk** (32 x 32 m), **half chunk** (32 x 64 m) or **whole chunk** (64 x 64 m). Chunks are the 64 m zones the grid outlines, and their centre lines split them into halves and quarters. The brush snaps to that part of the chunk under the crosshair, and a half chunk runs the way the camera faces. Mark it with `Alt+Middle-Click`, sweeping across chunks to add more, or click to use the tool on it straight away. A chunk brush is held to the server's `Max Region Size` (64 m by default) rather than the area's size limit.
 
 ![Selected Region Edit](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/selected_region_edit.png)
 

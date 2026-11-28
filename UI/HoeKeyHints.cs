@@ -38,6 +38,11 @@ internal static class HoeKeyHints
     /// </summary>
     private const string ClearRegionKey = "@clearregion";
 
+    /// <summary>
+    /// In a hint's keys, the configured key that changes the brush size.
+    /// </summary>
+    private const string BrushKey = "@brush";
+
     private const float LabelFontSize = 16f;
     private const float IconHeight = 32f;
     private const float IconScale = 1.8f;
@@ -93,11 +98,17 @@ internal static class HoeKeyHints
             Label = s => AreaTool.CanMark(s.AreaTool) && !MarkedRegion.IsEmpty ? "$betterhoe_hint_unmark" : null,
         },
         new Hint { Keys = ["Left Alt", "$KEY_Remove"], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_mark" : null },
-        new Hint { Keys = ["Left Ctrl", ScrollIcon], Label = s => s.AreaTool != null ? "$betterhoe_hint_width" : null },
+        new Hint { Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
+        new Hint
+        {
+            // A chunk brush has a fixed size; the ramp's width still applies.
+            Keys = ["Left Ctrl", ScrollIcon],
+            Label = s => s.AreaTool != null && (s.AreaTool.Shape == ShapeMode.Ramp || !AreaTool.ChunkBrush) ? "$betterhoe_hint_width" : null,
+        },
         new Hint
         {
             Keys = ["Left Shift", ScrollIcon],
-            Label = s => s.AreaTool != null && s.AreaTool.Shape != ShapeMode.Ramp ? "$betterhoe_hint_length" : null,
+            Label = s => s.AreaTool != null && s.AreaTool.Shape != ShapeMode.Ramp && !AreaTool.ChunkBrush ? "$betterhoe_hint_length" : null,
         },
         new Hint
         {
@@ -156,7 +167,7 @@ internal static class HoeKeyHints
         "$betterhoe_hint_flatten", "$betterhoe_hint_raise", "$betterhoe_hint_lower", "$betterhoe_hint_reset_height",
         "$betterhoe_hint_path", "$betterhoe_hint_paved", "$betterhoe_hint_cultivate", "$betterhoe_hint_reset_paint",
         "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
-        "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius", "$betterhoe_hint_keep_paint",
+        "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius", "$betterhoe_hint_keep_paint", "$betterhoe_hint_brush",
     ];
 
     /// <summary>
@@ -541,6 +552,7 @@ internal static class HoeKeyHints
                 UndoKey => UndoHistory.UndoKey,
                 RedoKey => UndoHistory.RedoKey,
                 ClearRegionKey => AreaTool.ClearRegionKey,
+                BrushKey => AreaTool.BrushKey,
                 _ => null,
             };
             if (binding == null)

@@ -36,6 +36,7 @@ internal static class AreaTool
     private static ConfigEntry<int> _maxSize;
     private static ConfigEntry<float> _blend;
     private static ConfigEntry<int> _smoothRadius;
+    private static ConfigEntry<BrushSize> _brush;
     private static ConfigEntry<int> _maxRegionSize;
 
     /// <summary>
@@ -93,6 +94,12 @@ internal static class AreaTool
     private static int MaxRegionSize => _maxRegionSize.Value;
 
     internal static KeyBinding ClearRegionKey { get; private set; }
+    internal static KeyBinding BrushKey { get; private set; }
+
+    /// <summary>
+    /// True when the area under the aim is a part of a chunk rather than Width x Length.
+    /// </summary>
+    internal static bool ChunkBrush => _brush.Value != BrushSize.Area;
 
     public static void BindConfig(ConfigFile config)
     {
@@ -120,6 +127,13 @@ internal static class AreaTool
                 new ConfigurationManagerAttributes { IsAdminOnly = true }));
         ClearRegionKey = KeyBinding.Bind(config, "Keybinds", "Clear Marked Region", KeyCode.Backspace, KeyModifier.None,
             "Unmarks all the ground marked with Alt+Middle-Click.");
+
+        _brush = config.Bind("Area", "Brush", BrushSize.Area,
+            "What the area under the aim covers: Width x Length, or the quarter, half or whole chunk (the 64 m zones " +
+            "the grid outlines) under it, to change or mark a chunk in one go. A half runs the way the camera faces. " +
+            "Change it in game with the Brush Size key.");
+        BrushKey = KeyBinding.Bind(config, "Keybinds", "Brush Size", KeyCode.Y, KeyModifier.None,
+            "Switches the area under the aim between Width x Length and a quarter, half or whole chunk.");
 
         MoveOldBlend(config);
         _blend = config.Bind("Area", "Edge Blend", 2f,
@@ -405,6 +419,13 @@ internal static class AreaTool
         if (!Input.GetMouseButton(2))
         {
             _regionLimitWarned = false;
+        }
+
+        if (BrushKey.IsDown() && CanMark(tool))
+        {
+            _brush.Value = (BrushSize)(((int)_brush.Value + 1) % 4);
+            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$betterhoe_brush_changed",
+                Localization.instance.Localize(ChunkParts.Token(_brush.Value))));
         }
 
         if (ClearRegionKey.IsDown() && CanMark(tool))
@@ -865,7 +886,16 @@ internal static class AreaTool
     /// </summary>
     private static Area CurrentArea()
     {
-        return Area.Around(_aimPoint, Width, Length);
+        if (!ChunkBrush)
+        {
+            return Area.Around(_aimPoint, Width, Length);
+        }
+
+        Vector3 forward = GameCamera.instance != null ? GameCamera.instance.transform.forward : Vector3.forward;
+        Area part = ChunkParts.Around(_aimPoint, _brush.Value, forward);
+
+        // Used straight away, a chunk part is held to the marked ground's size limit instead of Width x Length's.
+        return MarkedRegion.IsEmpty && MarkedRegion.AllowedPart(part, MaxRegionSize) is Area allowed ? allowed : part;
     }
 
     /// <summary>
@@ -1057,6 +1087,11 @@ internal static class AreaTool
     {
         string text = Localization.instance.Localize("$betterhoe_readout_area",
             Localization.instance.Localize(tool.NameToken), area.SizeX.ToString(CultureInfo.InvariantCulture), area.SizeZ.ToString(CultureInfo.InvariantCulture));
+        if (ChunkBrush)
+        {
+            text += "  " + Localization.instance.Localize("(" + ChunkParts.Token(_brush.Value) + ")");
+        }
+
         text += ToolValueText(tool, value);
 
         if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower) && AreaAtLimit(tool, area, value))
