@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- If a game update breaks part of the mod, only that part turns off and the rest keeps working: the key hints and the hoe menu's "Terrain Tools" title can each turn off while the grid, marking, ramps and undo still work. The log says which part is off, in one line. If shaping terrain itself breaks, the whole mod turns off cleanly instead of throwing errors.
-- New `DisabledFeatures` setting under `[Debug]`, for testing: turns parts of the mod off by name.
-- Every keybind is now a key plus an optional modifier (`None`, `Shift`, `Ctrl` or `Alt`), both picked from a list in the config, so combos like Shift + B can be bound without typing them. Settings saved by an older version carry over.
-- With `debugmode` on, this mod's key combos no longer also do what their key does in debug mode, such as Ctrl+Z also toggling flying. A key on its own still does both.
+- **Key combos:** every keybind is now a key plus an optional `Modifier` (`None`, `Shift`, `Ctrl` or `Alt`), both picked from a list in the config, so combos like Shift + B can be bound. Settings from older versions carry over.
+- With `debugmode` on, the mod's key combos no longer also trigger the game's debug keys, such as Ctrl+Z toggling flying.
+- **Safer after game updates:** if an update breaks the key hints or the hoe menu's title, only that part turns off and the log says which, in one line; the grid, marking, ramps and undo still work. If shaping terrain itself breaks, the whole mod turns off cleanly instead of throwing errors.
+- **Debug setting:** the new `DisabledFeatures` setting under `[Debug]` turns parts of the mod off by name, for testing.
 - Updated Jotunn to 2.30.3.
 
 ## 0.3.1
