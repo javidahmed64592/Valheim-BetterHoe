@@ -135,6 +135,59 @@ internal static class IconMaker
         return ToSprite(texture, source, "_ramp");
     }
 
+    /// <summary>
+    /// A soft, rounded hill of Raise ground's soil with a wavy line above it, for Smooth ground.
+    /// </summary>
+    public static Sprite Smooth(Sprite source)
+    {
+        Texture2D texture = Copy(source, flip: false);
+        int width = texture.width;
+        int height = texture.height;
+        Color[] pixels = texture.GetPixels();
+
+        int split = Mathf.RoundToInt(height * 0.45f);
+        Color soil = Average(pixels, width, 0, split, new Color(0.45f, 0.35f, 0.15f));
+        Color wave = Average(pixels, width, split, height, new Color(0.85f, 0.75f, 0.55f));
+        Color edge = Color.Lerp(soil, Color.black, 0.35f);
+        edge.a = 1f;
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = Color.clear;
+        }
+
+        // A bell-shaped hill from 10% to 90% across, its top at 55% of the height.
+        float baseY = height * 0.18f;
+        float HillTop(float x)
+        {
+            float u = ((x / width) - 0.5f) / 0.2f;
+            return baseY + (height * 0.37f * Mathf.Exp(-u * u));
+        }
+
+        float outline = width * 0.03f;
+        Fill(pixels, width, height, p => p.x >= width * 0.1f && p.x <= width * 0.9f && p.y >= baseY && p.y <= HillTop(p.x), edge);
+        Fill(pixels, width, height, p => p.x >= (width * 0.1f) + outline && p.x <= (width * 0.9f) - outline
+            && p.y >= baseY + outline && p.y <= HillTop(p.x) - outline, soil);
+
+        // One and a half waves of a sine above the hill.
+        float waveY = height * 0.78f;
+        float amplitude = height * 0.05f;
+        float thickness = width * 0.045f;
+        Fill(pixels, width, height, p =>
+        {
+            if (p.x < width * 0.22f || p.x > width * 0.78f)
+            {
+                return false;
+            }
+
+            float phase = (p.x - (width * 0.22f)) / (width * 0.56f) * Mathf.PI * 3f;
+            return Mathf.Abs(p.y - (waveY + (amplitude * Mathf.Sin(phase)))) <= thickness / 2f;
+        }, wave);
+
+        texture.SetPixels(pixels);
+        texture.Apply();
+        return ToSprite(texture, source, "_smooth");
+    }
+
     private static Color Average(Color[] pixels, int width, int fromRow, int toRow, Color fallback)
     {
         Color sum = Color.clear;

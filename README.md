@@ -9,10 +9,11 @@ Shape terrain on a grid with the hoe: level, raise, lower, paint and reset exact
 - **Equip a hoe**: Press `N` to take out a hoe without having one in your inventory, and again to put it away.
 - **Terrain grid**: A grid is drawn on the ground at the terrain's 1 m spacing, matching [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s build grid.
 - **Level ground**: Flatten the whole area to the height you aim at, or lock a height to level several areas to the same height.
+- **Smooth ground**: A new hoe tool that rounds off steps and sharp edges into natural curves, such as the sides of a raised base.
 - **Ramp**: Click a start and an end to build a smooth, constant slope between them, with sides that blend into the ground.
 - **Raise and lower ground**: Lift or sink the whole area by a fixed step. Lower ground is a new hoe tool.
 - **Reset height**: A new hoe tool that undoes every height change in the area, back to the natural ground.
-- **Edge blend**: Level, raise, lower and reset with edges that curve smoothly into the ground around them, instead of a step.
+- **Edge blend**: Level, smooth, raise, lower and reset with edges that curve smoothly into the ground around them, instead of a step.
 - **Paint**: Pathen, Paved road and the new Cultivate and Reset paint tools paint exactly the area. Cultivate prepares the ground for planting without changing its height, and Reset paint removes paths, paving and cultivated ground so the grass grows back.
 - **Costs**: Shaping the ground is free and painting costs what vanilla charges, with no workbench or stonecutter needed.
 - **Mark ground**: Draw out any shape on the grid with `Alt+Middle-Click`, then level, raise, paint or reset all of it in one click.
@@ -24,23 +25,30 @@ Shape terrain on a grid with the hoe: level, raise, lower, paint and reset exact
 ## Terrain Grid
 
 While one of the hoe's terrain tools is selected, the area it changes is outlined in gold on the ground.
-Level, Raise and Lower ground and Reset height also show the new surface in blue.
+Level, Smooth, Raise and Lower ground and Reset height also show the new surface in blue.
 Like vanilla, ground can't be moved more than 8 m above or below its natural height.
 
-Level, Raise and Lower ground and Reset height blend their edges: the ground around the area, or around marked ground, eases into the change in a smooth curve instead of a step. The blend shows in violet, fading out towards the ground. Ramp uses the same edge blend for its sides, and at 0 m there's no blend.
+Level, Smooth, Raise and Lower ground and Reset height blend their edges: the ground around the area, or around marked ground, eases into the change in a smooth curve instead of a step. The blend shows in violet, fading out towards the ground. Ramp uses the same edge blend for its sides, and at 0 m there's no blend.
 
-With the grid off, Level ground, Raise ground, Pathen and Paved road work like vanilla. Ramp, Lower ground, Reset height, Cultivate and Reset paint always use the grid.
+With the grid off, Level ground, Raise ground, Pathen and Paved road work like vanilla. Ramp, Smooth ground, Lower ground, Reset height, Cultivate and Reset paint always use the grid.
 
 | Key                | Action                                                        |
 | ------------------ | ------------------------------------------------------------- |
 | `Ctrl+Scroll`      | Change the area's width (west to east).                       |
 | `Shift+Scroll`     | Change the area's length (south to north).                    |
-| `Alt+Scroll`       | Change how far Raise and Lower ground move the ground.        |
+| `Alt+Scroll`       | Change how far Raise and Lower ground move the ground, or Smooth ground's radius. |
 | `Ctrl+Alt+Scroll`  | Change how far the edges blend into the ground (0 to 6 m).    |
+| `Shift+Left-Click` | Level, Raise or Lower ground (or build a ramp) without painting dirt, keeping paths, paving and grass. |
 | `Middle-Click`     | Level ground: lock or unlock the height you are aiming at.    |
 | `Ctrl+Right-Click` | Turn the grid on or off for the vanilla tools.                |
 
 ![Terrain Grid](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/terrain_grid.png)
+
+## Smooth Ground
+
+**Smooth ground** moves each point of the area towards the average height of the ground around it, so steps and sharp edges round off into natural curves while broad slopes stay. Use it along the edge of a raised base or a levelled terrace to blend it into the land, instead of building a ramp on each side. Each click is one pass, so click again to smooth further.
+
+`Alt+Scroll` sets the smoothing radius (1, 2, 3, 4 or 6 m): how far around each point it averages. A small radius tidies small bumps, and a larger one rounds off bigger shapes. The blue preview shows the smoothed surface before you click, and it works on marked ground and with the edge blend like the other tools.
 
 ## Marking Ground
 
@@ -65,7 +73,7 @@ Select **Ramp** in the hoe menu, click where the ramp starts, then click where i
 
 | Key             | Action                                                              |
 | --------------- | ------------------------------------------------------------------- |
-| `Left-Click`    | Set the start, then build the ramp to the point you're aiming at.   |
+| `Left-Click`    | Set the start, then build the ramp to the point you're aiming at. `Shift+Left-Click` builds it without painting dirt. |
 | `Right-Click`   | Cancel the start.                                                   |
 | `Ctrl+Scroll`   | Change the ramp's width.                                            |
 | `Alt+Scroll`    | Change how far the sides blend into the ground around the ramp. `Ctrl+Alt+Scroll` works too. |

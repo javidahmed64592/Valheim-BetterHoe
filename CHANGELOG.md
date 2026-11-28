@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Edge blend for every height tool:** Level, Raise and Lower ground and Reset height now ease the ground around the area, or around marked ground, into the change in a smooth curve instead of a step, like a ramp's sides. The blend previews in violet. Change it with `Ctrl+Alt+Scroll` (0 to 6 m; 0 turns it off).
+- **New Smooth ground tool:** rounds off steps and sharp edges, such as the sides of a raised base, into natural curves by moving each point towards the average height around it. Each click is one pass. `Alt+Scroll` sets the radius (1 to 6 m), and it works on marked ground and with the edge blend.
+- **Keep ground paint:** `Shift+Left-Click` levels, raises, lowers or builds a ramp without painting dirt, so paths, paving and grass stay as they are. A plain click still paints dirt like before.
 - The ramp and the other tools share one edge blend, which moved from `[Ramp]` to `[Area]` in the config; your ramp blend carries over. On the ramp, `Alt+Scroll` still changes it.
 
 ## 0.4.1

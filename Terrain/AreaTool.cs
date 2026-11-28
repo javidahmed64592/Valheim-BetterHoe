@@ -27,6 +27,7 @@ internal static class AreaTool
 
     private static readonly float[] Steps = [0.1f, 0.25f, 0.5f, 1f, 2f];
     private static readonly float[] Blends = [0f, 1f, 2f, 3f, 4f, 6f];
+    private static readonly int[] SmoothRadii = [1, 2, 3, 4, 6];
 
     private static ConfigEntry<bool> _gridEnabled;
     private static ConfigEntry<int> _width;
@@ -34,6 +35,7 @@ internal static class AreaTool
     private static ConfigEntry<float> _step;
     private static ConfigEntry<int> _maxSize;
     private static ConfigEntry<float> _blend;
+    private static ConfigEntry<int> _smoothRadius;
     private static ConfigEntry<int> _maxRegionSize;
 
     /// <summary>
@@ -87,6 +89,7 @@ internal static class AreaTool
     private static int Length => Mathf.Clamp(_length.Value, 1, MaxSize);
     private static float Step => _step.Value;
     private static float Blend => _blend.Value;
+    private static int SmoothRadius => _smoothRadius.Value;
     private static int MaxRegionSize => _maxRegionSize.Value;
 
     internal static KeyBinding ClearRegionKey { get; private set; }
@@ -124,6 +127,16 @@ internal static class AreaTool
                 "curve instead of a step (0, 1, 2, 3, 4 or 6): beside a ramp, and around the area or marked ground for Level, " +
                 "Raise, Lower and Reset height. Change it in game with Ctrl+Alt+Scroll, or Alt+Scroll with the Ramp tool.",
                 new AcceptableValueRange<float>(Blends[0], Blends[Blends.Length - 1])));
+
+        _smoothRadius = config.Bind("Area", "Smoothing Radius", 2,
+            new ConfigDescription("How far around each point Smooth ground averages the ground, in metres (1, 2, 3, 4 or 6). " +
+                "Larger rounds off broader shapes. Change it in game with Alt+Scroll while Smooth ground is selected.",
+                new AcceptableValueRange<int>(SmoothRadii[0], SmoothRadii[SmoothRadii.Length - 1])));
+
+        if (Array.IndexOf(SmoothRadii, _smoothRadius.Value) < 0)
+        {
+            _smoothRadius.Value = 2;
+        }
 
         if (Array.IndexOf(Blends, _blend.Value) < 0)
         {
@@ -210,6 +223,9 @@ internal static class AreaTool
             case HoePieces.ResetHeightName:
                 own = true;
                 return HoeTool.ResetHeight;
+            case HoePieces.SmoothName:
+                own = true;
+                return HoeTool.Smooth;
             case HoePieces.CultivateName:
                 own = true;
                 return HoeTool.PaintCultivate;
@@ -356,6 +372,7 @@ internal static class AreaTool
 
         Area area = CurrentArea();
         float value = ToolValue(tool);
+        PrepareSmoothing(tool, area);
         if (!MarkedRegion.IsEmpty)
         {
             // The brush shows only the part that can be marked; with none of it, its outline shows in red.
@@ -441,6 +458,8 @@ internal static class AreaTool
         }
 
         float value = ToolValue(tool);
+        Smoothing.Invalidate();
+        PrepareSmoothing(tool, CurrentArea());
         TerrainEdits edits = new();
         foreach ((int x, int z) in core)
         {
@@ -452,7 +471,7 @@ internal static class AreaTool
             EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
-        if (tool.Paint != null)
+        if (Paints(tool))
         {
             foreach (Area row in MarkedRegion.Rows())
             {
@@ -471,6 +490,7 @@ internal static class AreaTool
         }
 
         UndoHistory.Record(tool.NameToken, center, radius, vertices, before);
+        Smoothing.Invalidate();
 
         PlayEffects(player, piece, center);
         placed = true;
@@ -532,7 +552,7 @@ internal static class AreaTool
     private static bool PastLimit(HoeTool tool, float value, int x, int z, float weight)
     {
         return TerrainHeights.TryGet(x, z, out float height, out float natural)
-            && Mathf.Abs(EdgeBlend.Target(tool.Shape, value, height, natural, weight) - natural) > TerrainRpc.MaxLevelDelta + 0.01f;
+            && Mathf.Abs(EdgeBlend.Target(tool.Shape, value, x, z, height, natural, weight) - natural) > TerrainRpc.MaxLevelDelta + 0.01f;
     }
 
     // ----- Edge blend -----
@@ -581,6 +601,22 @@ internal static class AreaTool
     private static float BandReach(IReadOnlyDictionary<(int x, int z), float> band)
     {
         return band.Count > 0 ? Blend : 0f;
+    }
+
+    /// <summary>
+    /// For Smooth ground: works out the smoothed heights over the marked ground, or the area, and the edge blend
+    /// around it.
+    /// </summary>
+    private static void PrepareSmoothing(HoeTool tool, Area area)
+    {
+        if (tool.Shape != ShapeMode.Smooth)
+        {
+            return;
+        }
+
+        Area core = MarkedRegion.IsEmpty ? area : MarkedRegion.Bounds;
+        int reach = Mathf.CeilToInt(Blend);
+        Smoothing.Prepare(new Area(core.MinX - reach, core.MinZ - reach, core.SizeX + (2 * reach), core.SizeZ + (2 * reach)), SmoothRadius);
     }
 
     private static void StepBlend(int direction)
@@ -726,7 +762,10 @@ internal static class AreaTool
             edits.SetHeight(x, z, height, weight);
         }
 
-        edits.Paint(ramp.Corners(0f), HoeTool.Ramp.PaintColor);
+        if (Paints(HoeTool.Ramp))
+        {
+            edits.Paint(ramp.Corners(0f), HoeTool.Ramp.PaintColor);
+        }
         List<TerrainSnapshot> before = [];
         if (!edits.Send(ramp.Center, ramp.Radius, before))
         {
@@ -789,6 +828,11 @@ internal static class AreaTool
             {
                 StepBlend(direction);
             }
+            else if (Keys.Alt && tool.Shape == ShapeMode.Smooth)
+            {
+                int index = Mathf.Clamp(Array.IndexOf(SmoothRadii, _smoothRadius.Value) + direction, 0, SmoothRadii.Length - 1);
+                _smoothRadius.Value = SmoothRadii[index];
+            }
         }
 
         // Right-click drops a ramp's start (the build menu stays shut, see Player_UpdateBuildGuiInput_Patch).
@@ -825,12 +869,13 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// Flatten: the target height. Raise / lower: the signed step. Painting: unused.
+    /// Flatten: the target height. Raise / lower: the signed step. Smooth: the radius. Painting: unused.
     /// </summary>
     private static float ToolValue(HoeTool tool)
     {
         return tool.Shape switch
         {
+            ShapeMode.Smooth => SmoothRadius,
             ShapeMode.Flatten => _lockedHeight ?? _aimPoint.y,
             ShapeMode.Raise => Step,
             ShapeMode.Lower => -Step,
@@ -879,6 +924,8 @@ internal static class AreaTool
         }
 
         float value = ToolValue(tool);
+        Smoothing.Invalidate();
+        PrepareSmoothing(tool, area);
         TerrainEdits edits = BuildEdits(tool, area, value, band);
         Vector3 center = new(area.CenterX, _aimPoint.y, area.CenterZ);
         float radius = area.Radius + 1f + BandReach(band);
@@ -890,10 +937,20 @@ internal static class AreaTool
         }
 
         UndoHistory.Record(tool.NameToken, center, radius, vertices, before);
+        Smoothing.Invalidate();
 
         PlayEffects(player, piece, center);
         placed = true;
         return true;
+    }
+
+    /// <summary>
+    /// Whether this use paints the ground: tools with a paint do, except that Shift+click keeps the ground's paint
+    /// for the tools that shape it.
+    /// </summary>
+    private static bool Paints(HoeTool tool)
+    {
+        return tool.Paint != null && !(tool.KeepsPaintWithShift && Keys.Shift);
     }
 
     private static TerrainEdits BuildEdits(HoeTool tool, Area area, float value, IReadOnlyDictionary<(int x, int z), float> band)
@@ -916,7 +973,7 @@ internal static class AreaTool
             EdgeBlend.AddEdit(edits, tool, vertex.Key.x, vertex.Key.z, value, vertex.Value);
         }
 
-        if (tool.Paint == null)
+        if (!Paints(tool))
         {
             return edits;
         }
@@ -1022,6 +1079,7 @@ internal static class AreaTool
                 _lockedHeight.HasValue ? "$betterhoe_readout_height_locked" : "$betterhoe_readout_height", Metres(value)),
             ShapeMode.Raise or ShapeMode.Lower => "\n" + Localization.instance.Localize("$betterhoe_readout_step",
                 (value >= 0f ? "+" : "") + Metres(value)),
+            ShapeMode.Smooth => "\n" + Localization.instance.Localize("$betterhoe_readout_smooth", Metres(value)),
             _ => "",
         };
 
