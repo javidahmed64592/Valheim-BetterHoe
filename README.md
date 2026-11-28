@@ -144,7 +144,13 @@ Pathen, Paved road, Cultivate and Reset paint paint exactly the area, or all mar
 
 On-screen keyhints show every keybind: marking, the brush, area size and the grid on the left, and the selected tool's own keys on the right.
 
-![Keyhints](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints.png)
+### Left Panel
+
+![Keyhints Left](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints.png)
+
+### Right Panel
+
+![Keyhints Right](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_right.png)
 
 ## Configuration
 
