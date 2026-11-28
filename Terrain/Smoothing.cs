@@ -5,8 +5,9 @@ namespace BetterHoe.Terrain;
 /// <summary>
 /// The Smooth ground tool's heights: each vertex moves to a weighted average of the ground around it (a Gaussian
 /// blur `radius` metres wide), so steps and sharp edges round off into natural curves while broad shapes stay.
-/// Each use is one pass; using it again smooths further. The blurred heights are worked out once for a rectangle
-/// of vertices and kept for a few frames, as the preview reads them every time it's redrawn.
+/// Each use is one pass; using it again smooths further. Optional noise adds natural bumps on top, so the result
+/// isn't perfectly smooth. The blurred heights are worked out once for a rectangle of vertices and kept for a few
+/// frames, as the preview reads them every time it's redrawn.
 /// </summary>
 internal static class Smoothing
 {
@@ -17,22 +18,25 @@ internal static class Smoothing
 
     private static Area _bounds;
     private static int _radius;
+    private static float _noise;
     private static int _frame = -100;
     private static float[,] _heights;
     private static bool[,] _valid;
 
     /// <summary>
-    /// Works out the smoothed heights of every vertex in `bounds`, unless they're still fresh.
+    /// Works out the smoothed heights of every vertex in `bounds`, with bumps up to `noise` metres high, unless
+    /// they're still fresh.
     /// </summary>
-    public static void Prepare(Area bounds, int radius)
+    public static void Prepare(Area bounds, int radius, float noise)
     {
-        if (_heights != null && bounds.Equals(_bounds) && radius == _radius && Time.frameCount - _frame < RefreshFrames)
+        if (_heights != null && bounds.Equals(_bounds) && radius == _radius && noise == _noise && Time.frameCount - _frame < RefreshFrames)
         {
             return;
         }
 
         _bounds = bounds;
         _radius = radius;
+        _noise = noise;
         _frame = Time.frameCount;
 
         // The ground over the bounds and `radius` beyond, with which vertices are on loaded terrain.
@@ -93,7 +97,7 @@ internal static class Smoothing
 
                 // Only vertices on loaded terrain get a height.
                 _valid[i, j] = total > 0f && weight[i + radius, j + radius] > 0f;
-                _heights[i, j] = _valid[i, j] ? sum / total : 0f;
+                _heights[i, j] = _valid[i, j] ? (sum / total) + (noise * Bumps(bounds.MinX + i, bounds.MinZ + j)) : 0f;
             }
         }
     }
@@ -111,6 +115,19 @@ internal static class Smoothing
         int i = x - _bounds.MinX;
         int j = z - _bounds.MinZ;
         return i >= 0 && j >= 0 && i <= _bounds.SizeX && j <= _bounds.SizeZ && _valid[i, j] ? _heights[i, j] : fallback;
+    }
+
+    /// <summary>
+    /// Natural bumps from -1 to 1 at the vertex: two layers of Perlin noise, a few metres and about one metre across.
+    /// They're fixed in the world, so the preview shows exactly what a click does, neighbouring uses meet without a
+    /// seam, and smoothing the same ground again keeps the same bumps instead of piling more on.
+    /// </summary>
+    private static float Bumps(int x, int z)
+    {
+        const float offset = 1000.5f;
+        float broad = Mathf.PerlinNoise((x * 0.2f) + offset, (z * 0.2f) + offset);
+        float fine = Mathf.PerlinNoise((x * 0.55f) + (offset * 2f), (z * 0.55f) + (offset * 2f));
+        return Mathf.Clamp(((broad - 0.5f) * 1.6f) + ((fine - 0.5f) * 0.8f), -1f, 1f);
     }
 
     /// <summary>

@@ -53,6 +53,8 @@
   "betterhoe_brush_chunk": "Chunk",
   "betterhoe_hint_smooth_radius": "Smoothing radius",
   "betterhoe_readout_smooth": "Smoothing radius $1 m",
+  "betterhoe_readout_noise": "Noise $1 m",
+  "betterhoe_hint_noise": "Noise",
   "betterhoe_piece_smooth": "Smooth ground",
   "betterhoe_piece_smooth_description": "Rounds off steps and sharp edges in the marked area into natural curves. Use it again to smooth more.",
   "betterhoe_ramp_started": "Ramp start set. Click again where the ramp should end.",

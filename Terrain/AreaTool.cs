@@ -28,6 +28,7 @@ internal static class AreaTool
     private static readonly float[] Steps = [0.1f, 0.25f, 0.5f, 1f, 2f];
     private static readonly float[] Blends = [0f, 1f, 2f, 3f, 4f, 6f];
     private static readonly int[] SmoothRadii = [1, 2, 3, 4, 6];
+    private static readonly float[] Noises = [0f, 0.1f, 0.2f, 0.3f, 0.5f, 0.75f];
 
     private static ConfigEntry<bool> _gridEnabled;
     private static ConfigEntry<int> _width;
@@ -36,6 +37,7 @@ internal static class AreaTool
     private static ConfigEntry<int> _maxSize;
     private static ConfigEntry<float> _blend;
     private static ConfigEntry<int> _smoothRadius;
+    private static ConfigEntry<float> _noise;
     private static ConfigEntry<BrushSize> _brush;
     private static ConfigEntry<int> _maxRegionSize;
 
@@ -91,6 +93,7 @@ internal static class AreaTool
     private static float Step => _step.Value;
     private static float Blend => _blend.Value;
     private static int SmoothRadius => _smoothRadius.Value;
+    private static float Noise => _noise.Value;
     private static int MaxRegionSize => _maxRegionSize.Value;
 
     internal static KeyBinding ClearRegionKey { get; private set; }
@@ -146,6 +149,17 @@ internal static class AreaTool
             new ConfigDescription("How far around each point Smooth ground averages the ground, in metres (1, 2, 3, 4 or 6). " +
                 "Larger rounds off broader shapes. Change it in game with Alt+Scroll while Smooth ground is selected.",
                 new AcceptableValueRange<int>(SmoothRadii[0], SmoothRadii[SmoothRadii.Length - 1])));
+
+        _noise = config.Bind("Area", "Smoothing Noise", 0f,
+            new ConfigDescription("Height in metres of the natural bumps Smooth ground leaves in the ground, so it isn't " +
+                "perfectly smooth (0, 0.1, 0.2, 0.3, 0.5 or 0.75; 0 for none). Change it in game with Shift+Alt+Scroll " +
+                "while Smooth ground is selected.",
+                new AcceptableValueRange<float>(Noises[0], Noises[Noises.Length - 1])));
+
+        if (Array.IndexOf(Noises, _noise.Value) < 0)
+        {
+            _noise.Value = 0f;
+        }
 
         if (Array.IndexOf(SmoothRadii, _smoothRadius.Value) < 0)
         {
@@ -637,7 +651,8 @@ internal static class AreaTool
 
         Area core = MarkedRegion.IsEmpty ? area : MarkedRegion.Bounds;
         int reach = Mathf.CeilToInt(Blend);
-        Smoothing.Prepare(new Area(core.MinX - reach, core.MinZ - reach, core.SizeX + (2 * reach), core.SizeZ + (2 * reach)), SmoothRadius);
+        Smoothing.Prepare(new Area(core.MinX - reach, core.MinZ - reach, core.SizeX + (2 * reach), core.SizeZ + (2 * reach)), SmoothRadius,
+            Noise);
     }
 
     private static void StepBlend(int direction)
@@ -830,6 +845,14 @@ internal static class AreaTool
                 if (EdgeBlend.Applies(tool) || tool.Shape == ShapeMode.Ramp)
                 {
                     StepBlend(direction);
+                }
+            }
+            else if (Keys.Shift && Keys.Alt)
+            {
+                if (tool.Shape == ShapeMode.Smooth)
+                {
+                    int index = Mathf.Clamp(Array.IndexOf(Noises, _noise.Value) + direction, 0, Noises.Length - 1);
+                    _noise.Value = Noises[index];
                 }
             }
             else if (Keys.Ctrl)
@@ -1114,7 +1137,8 @@ internal static class AreaTool
                 _lockedHeight.HasValue ? "$betterhoe_readout_height_locked" : "$betterhoe_readout_height", Metres(value)),
             ShapeMode.Raise or ShapeMode.Lower => "\n" + Localization.instance.Localize("$betterhoe_readout_step",
                 (value >= 0f ? "+" : "") + Metres(value)),
-            ShapeMode.Smooth => "\n" + Localization.instance.Localize("$betterhoe_readout_smooth", Metres(value)),
+            ShapeMode.Smooth => "\n" + Localization.instance.Localize("$betterhoe_readout_smooth", Metres(value))
+                + (Noise > 0f ? "\n" + Localization.instance.Localize("$betterhoe_readout_noise", Metres(Noise)) : ""),
             _ => "",
         };
 
