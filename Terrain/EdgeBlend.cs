@@ -17,7 +17,7 @@ internal static class EdgeBlend
     /// </summary>
     public static bool Applies(HoeTool tool)
     {
-        return tool?.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower or ShapeMode.Reset;
+        return tool?.Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower or ShapeMode.Reset or ShapeMode.Smooth;
     }
 
     /// <summary>
@@ -80,12 +80,14 @@ internal static class EdgeBlend
     }
 
     /// <summary>
-    /// The height a vertex ends up at when the tool moves it by `weight` (1 inside the edit).
+    /// The height the vertex at (x, z) ends up at when the tool moves it by `weight` (1 inside the edit). Smooth
+    /// reads the heights <see cref="Smoothing.Prepare"/> worked out.
     /// </summary>
-    public static float Target(ShapeMode shape, float value, float ground, float natural, float weight)
+    public static float Target(ShapeMode shape, float value, int x, int z, float ground, float natural, float weight)
     {
         return shape switch
         {
+            ShapeMode.Smooth => Mathf.Lerp(ground, Smoothing.Height(x, z, ground), weight),
             ShapeMode.Flatten => Mathf.Lerp(ground, value, weight),
             ShapeMode.Raise or ShapeMode.Lower => ground + (value * weight),
             ShapeMode.Reset => Mathf.Lerp(ground, natural, weight),
@@ -109,6 +111,13 @@ internal static class EdgeBlend
             case ShapeMode.Raise:
             case ShapeMode.Lower:
                 edits.AddHeight(x, z, value * weight);
+                break;
+            case ShapeMode.Smooth:
+                if (TerrainHeights.TryGet(x, z, out float ground, out _))
+                {
+                    edits.SetHeight(x, z, Smoothing.Height(x, z, ground), weight);
+                }
+
                 break;
         }
     }

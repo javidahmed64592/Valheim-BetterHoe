@@ -310,13 +310,7 @@ internal sealed class GridOverlay
 
         float Preview(int i, int j)
         {
-            return tool.Shape switch
-            {
-                ShapeMode.Flatten => value,
-                ShapeMode.Raise or ShapeMode.Lower => ground[i, j] + value,
-                ShapeMode.Reset => natural[i, j],
-                _ => ground[i, j],
-            };
+            return EdgeBlend.Target(tool.Shape, value, area.MinX + i, area.MinZ + j, ground[i, j], natural[i, j], 1f);
         }
 
         Color previewColor = _previewColor.Value;
@@ -393,7 +387,7 @@ internal sealed class GridOverlay
                 ground = natural = fallbackHeight;
             }
 
-            float height = EdgeBlend.Target(tool.Shape, value, ground, natural, weight);
+            float height = EdgeBlend.Target(tool.Shape, value, x, z, ground, natural, weight);
             (Vector3, Color) vertex = (new Vector3(x, height + lift, z), new Color(color.r, color.g, color.b, maxAlpha * weight));
             vertices[(x, z)] = vertex;
             return vertex;
@@ -444,13 +438,7 @@ internal sealed class GridOverlay
         float Preview(int x, int z)
         {
             (float ground, float natural) = heights.TryGetValue((x, z), out (float, float) found) ? found : (fallbackHeight, fallbackHeight);
-            return tool.Shape switch
-            {
-                ShapeMode.Flatten => value,
-                ShapeMode.Raise or ShapeMode.Lower => ground + value,
-                ShapeMode.Reset => natural,
-                _ => ground,
-            };
+            return EdgeBlend.Target(tool.Shape, value, x, z, ground, natural, 1f);
         }
 
         Color previewColor = _previewColor.Value;

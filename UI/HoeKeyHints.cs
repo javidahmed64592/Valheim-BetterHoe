@@ -106,6 +106,7 @@ internal static class HoeKeyHints
             {
                 ShapeMode.Raise or ShapeMode.Lower => "$betterhoe_hint_step",
                 ShapeMode.Ramp => "$betterhoe_hint_blend",
+                ShapeMode.Smooth => "$betterhoe_hint_smooth_radius",
                 _ => null,
             },
         },
@@ -148,6 +149,7 @@ internal static class HoeKeyHints
         "$betterhoe_hint_flatten", "$betterhoe_hint_raise", "$betterhoe_hint_lower", "$betterhoe_hint_reset_height",
         "$betterhoe_hint_path", "$betterhoe_hint_paved", "$betterhoe_hint_cultivate", "$betterhoe_hint_reset_paint",
         "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
+        "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius",
     ];
 
     /// <summary>
