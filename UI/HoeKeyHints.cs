@@ -15,8 +15,10 @@ using Object = UnityEngine.Object;
 namespace BetterHoe.UI;
 
 /// <summary>
-/// The key hints while the hoe is out. With the hoe menu closed, the vanilla hint row is hidden and every hint
-/// is drawn in one stack at the bottom right instead, built from clones of the vanilla hint parts. Each hint has
+/// The key hints while the hoe is out. With the hoe menu closed, the vanilla hint row is hidden and the hints are
+/// drawn in two panels instead, built from clones of the vanilla hint parts: the area and marking hints, which
+/// apply to every tool, at the left edge just below the hotbar, and the selected tool's own hints at the bottom
+/// right. Each hint has
 /// a fixed row: one that doesn't apply right now is invisible but keeps its space, so nothing moves when the
 /// tool or the grid changes. A hint's text only changes when its key does something different. With the hoe
 /// menu open, the vanilla row (with its menu hints) is shown, relabelled for the hoe. Everything vanilla is
@@ -49,14 +51,10 @@ internal static class HoeKeyHints
     private const float RowSpacing = 16f;
 
     /// <summary>
-    /// The least space between rows before the whole stack is scaled down to fit under the minimap.
+    /// The left panel's top left corner, in HUD units from the screen's top left corner: lined up with the hotbar's
+    /// left edge, with room for the top-left messages under it, as BetterHammer's left panel.
     /// </summary>
-    private const float MinRowSpacing = 4f;
-
-    /// <summary>
-    /// The gap kept between the top of the stack and the bottom of the minimap (or the screen's top).
-    /// </summary>
-    private const float TopMargin = 12f;
+    private static readonly Vector2 LeftStackOffset = new(16f, 190f);
 
     /// <summary>
     /// What a hint's label depends on, worked out once a frame.
@@ -77,8 +75,14 @@ internal static class HoeKeyHints
         public HoeTool AreaTool;
     }
 
+    /// <summary>
+    /// Which panel a hint is in.
+    /// </summary>
+    private enum Side { Left = 0, Right = 1 }
+
     private sealed class Hint
     {
+        public Side Side = Side.Right;
         public string[] Keys;
 
         /// <summary>
@@ -91,35 +95,41 @@ internal static class HoeKeyHints
     }
 
     /// <summary>
-    /// Top to bottom. The ones that show most often are at the bottom, next to the screen edge.
+    /// Top to bottom on each side. The left panel holds the area and marking hints, which apply to every tool;
+    /// the right one the selected tool's own hints, with the ones that show most often at the bottom.
     /// </summary>
     private static readonly List<Hint> Hints =
     [
-        new Hint { Keys = [UndoKey], Label = _ => UndoHistory.CanUndo ? "$betterhoe_hint_undo" : null },
-        new Hint { Keys = [RedoKey], Label = _ => UndoHistory.CanRedo ? "$betterhoe_hint_redo" : null },
+        new Hint { Side = Side.Left, Keys = ["Left Alt", "$KEY_Remove"], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_mark" : null },
         new Hint
         {
-            Keys = [ClearRegionKey],
-            Label = ClearRegionLabel,
-        },
-        new Hint
-        {
+            Side = Side.Left,
             Keys = ["Left Alt", "$KEY_BuildMenu"],
             Label = s => AreaTool.CanMark(s.AreaTool) && !MarkedRegion.IsEmpty ? "$betterhoe_hint_unmark" : null,
         },
-        new Hint { Keys = ["Left Alt", "$KEY_Remove"], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_mark" : null },
-        new Hint { Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
+        new Hint { Side = Side.Left, Keys = [ClearRegionKey], Label = ClearRegionLabel },
+        new Hint { Side = Side.Left, Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
         new Hint
         {
             // A chunk brush has a fixed size; the ramp's width still applies.
+            Side = Side.Left,
             Keys = ["Left Ctrl", ScrollIcon],
             Label = s => s.AreaTool != null && (s.AreaTool.Shape == ShapeMode.Ramp || !AreaTool.ChunkBrush) ? "$betterhoe_hint_width" : null,
         },
         new Hint
         {
+            Side = Side.Left,
             Keys = ["Left Shift", ScrollIcon],
             Label = s => s.AreaTool != null && s.AreaTool.Shape != ShapeMode.Ramp && !AreaTool.ChunkBrush ? "$betterhoe_hint_length" : null,
         },
+        new Hint
+        {
+            Side = Side.Left,
+            Keys = ["Left Ctrl", "$KEY_BuildMenu"],
+            Label = s => AreaTool.GridToggleApplies(s.Player) ? "$betterhoe_hint_grid" : null,
+        },
+        new Hint { Keys = [UndoKey], Label = _ => UndoHistory.CanUndo ? "$betterhoe_hint_undo" : null },
+        new Hint { Keys = [RedoKey], Label = _ => UndoHistory.CanRedo ? "$betterhoe_hint_redo" : null },
         new Hint
         {
             Keys = ["Left Alt", ScrollIcon],
@@ -140,21 +150,12 @@ internal static class HoeKeyHints
         },
         new Hint
         {
-            Keys = ["Left Ctrl", "$KEY_BuildMenu"],
-            Label = s => AreaTool.GridToggleApplies(s.Player) ? "$betterhoe_hint_grid" : null,
-        },
-        new Hint
-        {
             // Vanilla Level ground and Paved road level to the aimed height instead of the player's feet.
             Keys = ["$KEY_AltPlace"],
             Label = s => s.AreaTool == null && s.TerrainTool != null && s.Piece.m_allowAltGroundPlacement ? "$betterhoe_hint_altplace" : null,
         },
         new Hint { Keys = [ScrollIcon], Label = s => s.TerrainTool == null ? "$hud_rotate" : null },
-        new Hint
-        {
-            Keys = ["$KEY_Remove"],
-            Label = LockLabel,
-        },
+        new Hint { Keys = ["$KEY_Remove"], Label = LockLabel },
         new Hint { Keys = ["$KEY_BuildMenu"], Label = _ => AreaTool.RampStarted ? "$betterhoe_hint_ramp_cancel" : "$betterhoe_hint_menu" },
         new Hint
         {
@@ -237,7 +238,8 @@ internal static class HoeKeyHints
     private static readonly State Current = new();
 
     private static GameObject _container;
-    private static RectTransform _stack;
+    private static RectTransform[] _stacks;
+    private static RectTransform _screen;
     private static RectTransform _keyboard;
     private static bool _createFailed;
     private static bool _layoutDirty;
@@ -296,7 +298,11 @@ internal static class HoeKeyHints
         SetContainerActive(true);
         if (_layoutDirty)
         {
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_stack);
+            foreach (RectTransform stack in _stacks)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(stack);
+            }
+
             _layoutDirty = false;
         }
 
@@ -375,7 +381,8 @@ internal static class HoeKeyHints
     }
 
     /// <summary>
-    /// The stack's bottom right corner sits where the vanilla row's last hint would end.
+    /// The right panel's bottom right corner sits where the vanilla row's last hint would end. The left panel is
+    /// at a fixed place near the screen's top left corner.
     /// </summary>
     private static void Align()
     {
@@ -384,72 +391,12 @@ internal static class HoeKeyHints
         HorizontalLayoutGroup layout = _keyboard.GetComponent<HorizontalLayoutGroup>();
         float right = layout != null ? layout.padding.right * _keyboard.lossyScale.x : 0f;
         float bottom = layout != null ? layout.padding.bottom * _keyboard.lossyScale.y : 0f;
-        _stack.position = new Vector3(corners[3].x - right, corners[3].y + bottom, corners[3].z);
-        Fit();
-    }
+        _stacks[(int)Side.Right].position = new Vector3(corners[3].x - right, corners[3].y + bottom, corners[3].z);
 
-    /// <summary>
-    /// Keeps the stack below the minimap: the rows close up, down to <see cref="MinRowSpacing"/>, and if that's
-    /// not enough the whole stack is scaled down. With room to spare it's back to its usual spacing and size.
-    /// </summary>
-    private static void Fit()
-    {
-        VerticalLayoutGroup layout = _stack.GetComponent<VerticalLayoutGroup>();
-        Transform parent = _stack.parent;
-        if (layout == null || parent == null || _stack.childCount < 2)
-        {
-            return;
-        }
-
-        // Heights in the stack's own units, before its scale.
-        float unit = parent.lossyScale.y;
-        if (unit <= 0f)
-        {
-            return;
-        }
-
-        float available = (TopLimit() - _stack.position.y) / unit;
-        int gaps = _stack.childCount - 1;
-        float rows = _stack.rect.height - (layout.spacing * gaps);
-        if (available <= 0f || rows <= 0f)
-        {
-            return;
-        }
-
-        float spacing = Mathf.Clamp((available - rows) / gaps, MinRowSpacing, RowSpacing);
-        if (Mathf.Abs(spacing - layout.spacing) > 0.5f)
-        {
-            layout.spacing = spacing;
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_stack);
-        }
-
-        float scale = Mathf.Min(1f, available / (rows + (spacing * gaps)));
-        _stack.localScale = new Vector3(scale, scale, 1f);
-    }
-
-    /// <summary>
-    /// The highest the stack may reach, in world space: just below the minimap when it's shown, otherwise just
-    /// below the top of the screen.
-    /// </summary>
-    private static float TopLimit()
-    {
-        Vector3[] corners = new Vector3[4];
-        float margin = TopMargin * _stack.parent.lossyScale.y;
-        RawImage map = Minimap.instance != null ? Minimap.instance.m_mapImageSmall : null;
-        if (map != null && map.gameObject.activeInHierarchy)
-        {
-            map.rectTransform.GetWorldCorners(corners);
-            return corners[0].y - margin;
-        }
-
-        Canvas canvas = _stack.GetComponentInParent<Canvas>();
-        if (canvas == null || canvas.rootCanvas.transform is not RectTransform screen)
-        {
-            return float.MaxValue;
-        }
-
-        screen.GetWorldCorners(corners);
-        return corners[1].y - margin;
+        _screen.GetWorldCorners(corners);
+        Vector3 scale = _screen.lossyScale;
+        _stacks[(int)Side.Left].position = new Vector3(corners[1].x + (LeftStackOffset.x * scale.x),
+            corners[1].y - (LeftStackOffset.y * scale.y), corners[1].z);
     }
 
     private static bool Create(KeyHints keyHints)
@@ -485,13 +432,14 @@ internal static class HoeKeyHints
 
         RectTransform container = new GameObject(ContainerName, typeof(RectTransform)).GetComponent<RectTransform>();
         container.SetParent(keyHints.m_buildHints.transform, false);
-        RectTransform stack = CreateStack(container);
+        RectTransform[] stacks = [CreateStack(container, Side.Left), CreateStack(container, Side.Right)];
         string longestLabel = LongestLabel();
 
         foreach (Hint hint in Hints)
         {
-            // A vanilla multi-key hint (for its row settings), emptied: a label, then a group with the keys.
-            GameObject item = Object.Instantiate(copy.gameObject, stack, false);
+            // A vanilla multi-key hint (for its row settings), emptied: a label and a group with the keys. On the
+            // left the keys come first, against the screen's edge, and the label follows.
+            GameObject item = Object.Instantiate(copy.gameObject, stacks[(int)hint.Side], false);
             item.name = "BetterHoe_Hint";
             item.SetActive(true);
             for (int i = item.transform.childCount - 1; i >= 0; i--)
@@ -501,10 +449,15 @@ internal static class HoeKeyHints
 
             // Sized with the longest label first, so the column fits every label.
             hint.LabelText = AddText(labelTemplate, item.transform, longestLabel);
-            hint.LabelText.alignment = TextAlignmentOptions.Right;
+            hint.LabelText.alignment = hint.Side == Side.Left ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
             hint.ShownLabel = null;
 
             Transform keys = CreateKeyGroup(item.transform, rowLayout);
+            if (hint.Side == Side.Left)
+            {
+                keys.SetAsFirstSibling();
+            }
+
             string[] keyNames = ExpandShortcuts(hint.Keys);
             for (int i = 0; i < keyNames.Length; i++)
             {
@@ -528,7 +481,11 @@ internal static class HoeKeyHints
             hint.Group = item.GetComponent<CanvasGroup>() ?? item.AddComponent<CanvasGroup>();
         }
 
-        LayoutRebuilder.ForceRebuildLayoutImmediate(stack);
+        foreach (RectTransform stack in stacks)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(stack);
+        }
+
         EqualiseWidths();
         foreach (Hint hint in Hints)
         {
@@ -536,7 +493,8 @@ internal static class HoeKeyHints
         }
 
         _container = container.gameObject;
-        _stack = stack;
+        _stacks = stacks;
+        _screen = (RectTransform)keyHints.GetComponentInParent<Canvas>().rootCanvas.transform;
         _keyboard = (RectTransform)keyboard;
         _layoutDirty = true;
         return true;
@@ -557,15 +515,18 @@ internal static class HoeKeyHints
         return longest;
     }
 
-    private static RectTransform CreateStack(RectTransform parent)
+    /// <summary>
+    /// One panel: the left one hangs down from its top left corner, the right one grows up from its bottom right.
+    /// </summary>
+    private static RectTransform CreateStack(RectTransform parent, Side side)
     {
-        RectTransform stack = new GameObject(ContainerName + "_Stack", typeof(RectTransform)).GetComponent<RectTransform>();
+        RectTransform stack = new GameObject(ContainerName + "_" + side, typeof(RectTransform)).GetComponent<RectTransform>();
         stack.SetParent(parent, false);
-        stack.pivot = new Vector2(1f, 0f);
+        stack.pivot = side == Side.Left ? new Vector2(0f, 1f) : new Vector2(1f, 0f);
 
         VerticalLayoutGroup layout = stack.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.spacing = RowSpacing;
-        layout.childAlignment = TextAnchor.LowerRight;
+        layout.childAlignment = side == Side.Left ? TextAnchor.UpperLeft : TextAnchor.LowerRight;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
         layout.childForceExpandWidth = false;
@@ -649,34 +610,51 @@ internal static class HoeKeyHints
     /// Gives every row's label and key group the same widths, so labels line up on the right and keys on the
     /// left, like a form.
     /// </summary>
+    /// <summary>
+    /// Every label gets the width of the widest label, and each panel's key groups the width of its widest, so the
+    /// labels and keys line up in columns.
+    /// </summary>
     private static void EqualiseWidths()
     {
-        for (int part = 0; part < 2; part++)
+        float labelWidth = 0f;
+        if (Hints.Count > 0)
         {
-            float width = 0f;
-            foreach (Hint hint in Hints)
-            {
-                width = Mathf.Max(width, LayoutUtility.GetPreferredWidth((RectTransform)hint.Group.transform.GetChild(part)));
-            }
-
             // The label with the most letters isn't always the widest, so measure every label.
-            if (part == 0 && Hints.Count > 0)
+            TextMeshProUGUI measure = Hints[0].LabelText;
+            foreach (string token in AllLabels)
             {
-                TextMeshProUGUI measure = Hints[0].LabelText;
-                foreach (string token in AllLabels)
-                {
-                    width = Mathf.Max(width, measure.GetPreferredValues(Localization.instance.Localize(token)).x);
-                }
-            }
-
-            foreach (Hint hint in Hints)
-            {
-                GameObject child = hint.Group.transform.GetChild(part).gameObject;
-                LayoutElement layout = child.GetComponent<LayoutElement>() ?? child.AddComponent<LayoutElement>();
-                layout.minWidth = width;
-                layout.preferredWidth = width;
+                labelWidth = Mathf.Max(labelWidth, measure.GetPreferredValues(Localization.instance.Localize(token)).x);
             }
         }
+
+        float[] keyWidths = new float[2];
+        foreach (Hint hint in Hints)
+        {
+            labelWidth = Mathf.Max(labelWidth, LayoutUtility.GetPreferredWidth((RectTransform)hint.LabelText.transform));
+            keyWidths[(int)hint.Side] = Mathf.Max(keyWidths[(int)hint.Side], LayoutUtility.GetPreferredWidth(KeyGroup(hint)));
+        }
+
+        foreach (Hint hint in Hints)
+        {
+            SetWidth(hint.LabelText.gameObject, labelWidth);
+            SetWidth(KeyGroup(hint).gameObject, keyWidths[(int)hint.Side]);
+        }
+    }
+
+    /// <summary>
+    /// The row's group of keys: its child that isn't the label.
+    /// </summary>
+    private static RectTransform KeyGroup(Hint hint)
+    {
+        Transform row = hint.Group.transform;
+        return (RectTransform)(row.GetChild(0) == hint.LabelText.transform ? row.GetChild(1) : row.GetChild(0));
+    }
+
+    private static void SetWidth(GameObject part, float width)
+    {
+        LayoutElement layout = part.GetComponent<LayoutElement>() ?? part.AddComponent<LayoutElement>();
+        layout.minWidth = width;
+        layout.preferredWidth = width;
     }
 
     private static TextMeshProUGUI AddText(Transform template, Transform parent, string text)
@@ -716,7 +694,8 @@ internal static class HoeKeyHints
     private static void Reset()
     {
         _container = null;
-        _stack = null;
+        _stacks = null;
+        _screen = null;
         _keyboard = null;
         _createFailed = false;
         Vanilla.Clear();
