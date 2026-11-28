@@ -99,6 +99,7 @@ Each keybind has a key and a `Modifier` (`None`, `Shift`, `Ctrl` or `Alt`), both
 - Every player and the server need the mod, because the terrain changes are sent to whoever looks after that piece of ground.
 - Mods that change the hoe's tools or how terrain is edited may clash with the grid.
 - Works alongside [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/): `B` takes out its hammer and `N` this mod's hoe.
+- Works with [BetterCamera](https://thunderstore.io/c/valheim/p/Aestelwen/BetterCamera/)'s photo mode: take out a hoe there, or press `N`, to shape the ground from the free camera.
 - If a game update breaks part of the mod, that part turns off on its own and the log says which one; the rest keeps working.
 - This mod has not been tested with a gamepad, only with keyboard and mouse.
 

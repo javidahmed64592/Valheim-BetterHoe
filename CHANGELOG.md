@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The `N` key takes out the hoe while the camera flies free too, so it works in BetterCamera's photo mode, which can use the hoe.
+
 ## 0.4.0
 
 - **Key combos:** every keybind is now a key plus an optional `Modifier` (`None`, `Shift`, `Ctrl` or `Alt`), both picked from a list in the config, so combos like Shift + B can be bound. Settings from older versions carry over.

@@ -65,7 +65,7 @@ internal static class PhantomHoe
             player.UpdateKnownRecipesList();
         }
 
-        if (!InputBlocked() && ZInput.GetButtonDown(ButtonQueryName) && _key.Accepts())
+        if (!InputBlocked() && KeyDown())
         {
             Toggle(player);
         }
@@ -79,6 +79,18 @@ internal static class PhantomHoe
             || Console.IsVisible()
             || TextInput.IsVisible()
             || (Minimap.instance != null && Minimap.instance.m_mode == Minimap.MapMode.Large);
+    }
+
+    /// <summary>
+    /// The equip key. Jotunn only reports its buttons while the player takes input, which the game stops while the
+    /// camera flies free (such as in BetterCamera's photo mode, which can use the hoe), so then the key is read
+    /// directly.
+    /// </summary>
+    private static bool KeyDown()
+    {
+        return GameCamera.InFreeFly()
+            ? _key.IsDown()
+            : ZInput.GetButtonDown(ButtonQueryName) && _key.Accepts();
     }
 
     private static void Toggle(Player player)
