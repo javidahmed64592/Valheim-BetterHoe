@@ -51,6 +51,8 @@ With the grid off, Level ground, Raise ground, Pathen and Paved road work like v
 
 `Alt+Scroll` sets the smoothing radius (1, 2, 3, 4 or 6 m): how far around each point it averages. A small radius tidies small bumps, and a larger one rounds off bigger shapes. The blue preview shows the smoothed surface before you click, and it works on marked ground and with the edge blend like the other tools.
 
+`Shift+Alt+Scroll` adds noise (0, 0.1, 0.2, 0.3, 0.5 or 0.75 m): natural bumps left in the smoothed ground, so a slope looks like land rather than a perfectly smooth ramp. The bumps are fixed to the world, so the preview shows exactly what you'll get, neighbouring uses join up without a seam, and smoothing the same ground again keeps the same bumps.
+
 ## Marking Ground
 
 Mark out the ground you want to change, then use a tool on all of it at once.

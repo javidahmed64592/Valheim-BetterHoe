@@ -121,6 +121,7 @@ internal static class HoeKeyHints
                 _ => null,
             },
         },
+        new Hint { Keys = ["Left Shift", "Left Alt", ScrollIcon], Label = s => s.AreaTool == HoeTool.Smooth ? "$betterhoe_hint_noise" : null },
         new Hint
         {
             // The ramp shows its blend on Alt + scroll above, which also works.
@@ -168,6 +169,7 @@ internal static class HoeKeyHints
         "$betterhoe_hint_path", "$betterhoe_hint_paved", "$betterhoe_hint_cultivate", "$betterhoe_hint_reset_paint",
         "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
         "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius", "$betterhoe_hint_keep_paint", "$betterhoe_hint_brush",
+        "$betterhoe_hint_noise",
     ];
 
     /// <summary>
