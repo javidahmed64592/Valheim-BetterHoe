@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using BetterHoe.Core;
 using BetterHoe.History;
@@ -16,26 +17,27 @@ namespace BetterHoe.UI;
 
 /// <summary>
 /// <para>
-/// The key hints while the hoe is out. With the hoe menu closed, the vanilla hint row is hidden and the hints are
-/// drawn in two panels instead, built from clones of the vanilla hint parts.
+/// The key hints while the hoe is out, in three sections laid out the same way as BetterHammer's and PaintBrush's:
+/// the modifiers at the left edge just below the hotbar, the mouse buttons along the bottom (the game's own row,
+/// relabelled), and every other key at the bottom right, just above the mouse row.
 /// </para>
 /// <para>
-/// The hints follow the modifier keys held, rather than listing every combination. The left panel, at the left
-/// edge just below the hotbar, has a row per modifier saying what it's for with the selected tool (Left Alt for
-/// marking, Left Ctrl for the width and grid, Left Shift for the length and keeping the paint; while Alt is held,
-/// what adding Ctrl or Shift does), plus the clear region and brush keys. The right panel, at the bottom right, has
-/// the mouse buttons and scroll wheel, labelled with what they do with the modifiers held now, plus undo and redo.
+/// The hints follow the modifier keys held, rather than listing every combination. Each modifier has a row saying
+/// what it does with the selected tool (Left Alt for marking, Left Ctrl for the width and grid, Left Shift for the
+/// length and keeping the paint, or the game's aimed height; while Alt is held, what adding Ctrl or Shift does), and
+/// the mouse row says what each button and the scroll wheel do with the modifiers held now. The game's other hints
+/// in that row (snapping and copying) are hidden, as they do nothing with the hoe.
 /// </para>
 /// <para>
-/// Each hint has a fixed row: one that doesn't apply right now is invisible but keeps its space, so nothing moves
-/// when the tool, the grid or the keys held change. With the hoe menu open, the vanilla row (with its menu hints)
-/// is shown, relabelled for the hoe. Everything vanilla is put back when the hoe is put away.
+/// The panels are built from clones of the vanilla hint parts. Each hint has a fixed row: one that doesn't apply
+/// right now is invisible but keeps its space, so nothing moves when the tool, the grid or the keys held change.
+/// With the hoe menu open, the mouse row shows the menu's own hints instead. Everything vanilla is put back when
+/// the hoe is put away.
 /// </para>
 /// </summary>
 internal static class HoeKeyHints
 {
     private const string ContainerName = "BetterHoe_KeyHints";
-    private const string ScrollIcon = "@scroll";
 
     /// <summary>
     /// In a hint's keys, the configured undo and redo shortcuts, shown as their keys.
@@ -54,14 +56,13 @@ internal static class HoeKeyHints
     private const string BrushKey = "@brush";
 
     private const float LabelFontSize = 16f;
-    private const float IconHeight = 32f;
-    private const float IconScale = 1.8f;
+    private const float KeyHeight = 32f;
     private const float RowSpacing = 12f;
 
     /// <summary>
-    /// The gap between hints sharing a row.
+    /// How far the right panel sits above the mouse row.
     /// </summary>
-    private const float InlineSpacing = 28f;
+    private const float RightPanelLift = 12f;
 
     /// <summary>
     /// The left panel's top left corner, in HUD units from the screen's top left corner: lined up with the hotbar's
@@ -104,12 +105,6 @@ internal static class HoeKeyHints
         public string[] Keys;
 
         /// <summary>
-        /// Shown in the row of the hint before it, to its left, instead of a row of its own. It takes no space while
-        /// hidden, and its label is only as wide as its text, so it only moves the inline hints left of it.
-        /// </summary>
-        public bool Inline;
-
-        /// <summary>
         /// The hint's label token, or null to hide it.
         /// </summary>
         public Func<State, string> Label;
@@ -124,39 +119,32 @@ internal static class HoeKeyHints
     /// </summary>
     private static readonly List<Hint> Hints =
     [
+        // The modifiers, at the left edge.
         new Hint { Side = Side.Left, Keys = ["Left Alt"], Label = AltLabel },
         new Hint { Side = Side.Left, Keys = ["Left Ctrl"], Label = CtrlLabel },
         new Hint { Side = Side.Left, Keys = ["Left Shift"], Label = ShiftLabel },
-        new Hint { Side = Side.Left, Keys = [ClearRegionKey], Label = ClearRegionLabel },
-        new Hint { Side = Side.Left, Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
+
+        // Every other key, above the mouse row's right end; the ones used most at the bottom.
         new Hint { Keys = [UndoKey], Label = _ => UndoHistory.CanUndo ? "$betterhoe_hint_undo" : null },
         new Hint { Keys = [RedoKey], Label = _ => UndoHistory.CanRedo ? "$betterhoe_hint_redo" : null },
-        new Hint
-        {
-            // Vanilla Level ground and Paved road level to the aimed height instead of the player's feet.
-            Keys = ["$KEY_AltPlace"],
-            Label = s => s.AreaTool == null && s.TerrainTool != null && s.Piece.m_allowAltGroundPlacement ? "$betterhoe_hint_altplace" : null,
-        },
-        new Hint { Keys = [ScrollIcon], Label = ScrollLabel },
-        new Hint { Keys = ["$KEY_Attack"], Label = AttackLabel },
-        new Hint { Inline = true, Keys = ["$KEY_BuildMenu"], Label = BuildMenuLabel },
-        new Hint { Inline = true, Keys = ["$KEY_Remove"], Label = RemoveLabel },
+        new Hint { Keys = [ClearRegionKey], Label = ClearRegionLabel },
+        new Hint { Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
     ];
 
     /// <summary>
-    /// Every label a hint can show, so the label columns are made wide enough for all of them.
+    /// Every label each panel's hints can show, so its label column is made wide enough for all of them.
     /// </summary>
-    private static readonly string[] AllLabels =
+    private static readonly string[][] PanelLabels =
     [
-        "$betterhoe_hint_undo", "$betterhoe_hint_redo", "$betterhoe_hint_width", "$betterhoe_hint_length",
-        "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_grid", "$betterhoe_hint_altplace",
-        "$hud_rotate", "$betterhoe_hint_lock", "$betterhoe_hint_unlock", "$betterhoe_hint_ramp_cancel",
-        "$betterhoe_hint_menu", "$hud_place", "$betterhoe_hint_ramp_start", "$betterhoe_hint_ramp_end",
-        "$betterhoe_hint_flatten", "$betterhoe_hint_raise", "$betterhoe_hint_lower", "$betterhoe_hint_reset_height",
-        "$betterhoe_hint_path", "$betterhoe_hint_paved", "$betterhoe_hint_cultivate", "$betterhoe_hint_reset_paint",
-        "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
-        "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius", "$betterhoe_hint_keep_paint", "$betterhoe_hint_brush",
-        "$betterhoe_hint_noise", "$betterhoe_hint_mode_marking", "$betterhoe_hint_mode_size", "$betterhoe_hint_mode_length",
+        [
+            "$betterhoe_hint_mode_marking", "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_smooth_radius",
+            "$betterhoe_hint_mode_size", "$betterhoe_hint_width", "$betterhoe_hint_grid", "$betterhoe_hint_noise",
+            "$betterhoe_hint_mode_length", "$betterhoe_hint_length", "$betterhoe_hint_keep_paint", "$betterhoe_hint_altplace",
+        ],
+        [
+            "$betterhoe_hint_undo", "$betterhoe_hint_redo", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
+            "$betterhoe_hint_brush",
+        ],
     ];
 
     /// <summary>Ctrl + scroll sets the width; a chunk brush has a fixed size, but the ramp's width still applies.</summary>
@@ -175,6 +163,15 @@ internal static class HoeKeyHints
     private static bool KeepPaintApplies(State state)
     {
         return state.AreaTool != null && state.AreaTool.KeepsPaintWithShift && (state.AreaTool != HoeTool.Ramp || AreaTool.RampStarted);
+    }
+
+    /// <summary>
+    /// The game's own Level ground and Paved road (with the grid off) level to the aimed height instead of the
+    /// player's feet with the game's alternative placement key, Left Shift.
+    /// </summary>
+    private static bool AltPlaceApplies(State state)
+    {
+        return state.AreaTool == null && state.TerrainTool != null && state.Piece.m_allowAltGroundPlacement;
     }
 
     /// <summary>What Alt + scroll changes for the tool.</summary>
@@ -222,6 +219,7 @@ internal static class HoeKeyHints
         {
             (true, _, _) when state.AreaTool == HoeTool.Smooth => "$betterhoe_hint_noise",
             (true, _, _) => null,
+            (false, false, false) when AltPlaceApplies(state) => "$betterhoe_hint_altplace",
             (false, true, true) => "$betterhoe_hint_mode_length",
             (false, true, false) => "$betterhoe_hint_length",
             (false, false, true) => "$betterhoe_hint_keep_paint",
@@ -371,28 +369,12 @@ internal static class HoeKeyHints
             return;
         }
 
-        foreach (string name in VanillaNames)
-        {
-            SetVanilla(name, false, null);
-        }
-
+        UpdateMouseRow();
         foreach (Hint hint in Hints)
         {
+            // A hidden hint keeps its space, so the others don't move.
             string label = hint.Label(Current);
-
-            // A hidden hint keeps its space, so the others don't move; an inline one, at the row's left end, folds away.
-            if (hint.Inline)
-            {
-                if (hint.Group.gameObject.activeSelf != (label != null))
-                {
-                    hint.Group.gameObject.SetActive(label != null);
-                    _layoutDirty = true;
-                }
-            }
-            else
-            {
-                hint.Group.alpha = label != null ? 1f : 0f;
-            }
+            hint.Group.alpha = label != null ? 1f : 0f;
 
             if (label != null && label != hint.ShownLabel)
             {
@@ -413,6 +395,24 @@ internal static class HoeKeyHints
         }
 
         Align();
+    }
+
+    /// <summary>
+    /// The game's row as the mouse row: each button and the scroll wheel with what it does with the modifiers held,
+    /// hidden when it does nothing, and the game's other hints hidden.
+    /// </summary>
+    private static void UpdateMouseRow()
+    {
+        string remove = RemoveLabel(Current);
+        string buildMenu = BuildMenuLabel(Current);
+        string scroll = ScrollLabel(Current);
+        SetVanilla("Place", true, AttackLabel(Current));
+        SetVanilla("Remove", remove != null, remove);
+        SetVanilla("BuildMenu", buildMenu != null, buildMenu);
+        SetVanilla("rotate", scroll != null, scroll);
+        SetVanilla("AltPlace", false, null);
+        SetVanilla("Snap", false, null);
+        SetVanilla("Copy", false, null);
     }
 
     /// <summary>
@@ -487,8 +487,8 @@ internal static class HoeKeyHints
     }
 
     /// <summary>
-    /// The right panel's bottom right corner sits where the vanilla row's last hint would end. The left panel is
-    /// at a fixed place near the screen's top left corner.
+    /// The right panel sits just above the mouse row, its right edge where the row's last hint ends (the row is
+    /// right-aligned). The left panel is at a fixed place near the screen's top left corner.
     /// </summary>
     private static void Align()
     {
@@ -496,8 +496,8 @@ internal static class HoeKeyHints
         _keyboard.GetWorldCorners(corners); // 0 = bottom left, 1 = top left, 2 = top right, 3 = bottom right
         HorizontalLayoutGroup layout = _keyboard.GetComponent<HorizontalLayoutGroup>();
         float right = layout != null ? layout.padding.right * _keyboard.lossyScale.x : 0f;
-        float bottom = layout != null ? layout.padding.bottom * _keyboard.lossyScale.y : 0f;
-        _stacks[(int)Side.Right].position = new Vector3(corners[3].x - right, corners[3].y + bottom, corners[3].z);
+        RectTransform panel = _stacks[(int)Side.Right];
+        panel.position = new Vector3(corners[2].x - right, corners[2].y + (RightPanelLift * panel.lossyScale.y), corners[2].z);
 
         _screen.GetWorldCorners(corners);
         Vector3 scale = _screen.lossyScale;
@@ -509,14 +509,12 @@ internal static class HoeKeyHints
     {
         Transform keyboard = keyHints.m_buildHints.transform.Find("Keyboard");
         Transform copy = keyboard != null ? keyboard.Find("Copy") : null;
-        Transform rotate = keyboard != null ? keyboard.Find("rotate") : null;
         Transform labelTemplate = copy != null ? copy.Find("Text") : null;
         Transform plusTemplate = copy != null ? copy.Find("Text (1)") : null;
         Transform keyTemplate = copy != null ? copy.Find("key_bkg") : null;
-        Transform iconTemplate = rotate != null ? rotate.Find("mousew_icon") : null;
         HorizontalLayoutGroup rowLayout = copy != null ? copy.GetComponent<HorizontalLayoutGroup>() : null;
 
-        if (labelTemplate == null || plusTemplate == null || keyTemplate == null || iconTemplate == null || rowLayout == null)
+        if (labelTemplate == null || plusTemplate == null || keyTemplate == null || rowLayout == null)
         {
             _createFailed = true;
             Jotunn.Logger.LogWarning("Vanilla build key hints layout not as expected, not changing the hoe's key hints.");
@@ -541,22 +539,11 @@ internal static class HoeKeyHints
         RectTransform[] stacks = [CreateStack(container, Side.Left), CreateStack(container, Side.Right)];
         string longestLabel = LongestLabel();
 
-        Transform row = null;
         foreach (Hint hint in Hints)
         {
-            if (!hint.Inline || row == null)
-            {
-                row = CreateRow(stacks[(int)hint.Side]);
-            }
-
-            // A vanilla multi-key hint (for its row settings), emptied: a label and a group with the keys. On the
-            // left the keys come first, against the screen's edge, and the label follows. Inline hints go to the
-            // left of the row's own hint, so the right panel's keys stay in one column.
-            GameObject item = Object.Instantiate(copy.gameObject, row, false);
-            if (hint.Inline)
-            {
-                item.transform.SetAsFirstSibling();
-            }
+            // A vanilla multi-key hint (for its row settings), emptied: a label, then a group with the keys, as the
+            // game's own hints are.
+            GameObject item = Object.Instantiate(copy.gameObject, stacks[(int)hint.Side], false);
 
             item.name = "BetterHoe_Hint";
             item.SetActive(true);
@@ -566,15 +553,11 @@ internal static class HoeKeyHints
             }
 
             // Sized with the longest label first, so the column fits every label.
-            hint.LabelText = AddText(labelTemplate, item.transform, hint.Inline ? "" : longestLabel);
-            hint.LabelText.alignment = hint.Side == Side.Left ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
+            hint.LabelText = AddText(labelTemplate, item.transform, longestLabel);
+            hint.LabelText.alignment = TextAlignmentOptions.Right;
             hint.ShownLabel = null;
 
             Transform keys = CreateKeyGroup(item.transform, rowLayout);
-            if (hint.Side == Side.Left)
-            {
-                keys.SetAsFirstSibling();
-            }
 
             string[] keyNames = ExpandShortcuts(hint.Keys);
             for (int i = 0; i < keyNames.Length; i++)
@@ -584,16 +567,9 @@ internal static class HoeKeyHints
                     _ = AddText(plusTemplate, keys, "+");
                 }
 
-                if (keyNames[i] == ScrollIcon)
-                {
-                    AddScrollIcon(iconTemplate, keys);
-                }
-                else
-                {
-                    GameObject key = Object.Instantiate(keyTemplate.gameObject, keys, false);
-                    key.SetActive(true);
-                    key.GetComponentInChildren<TextMeshProUGUI>().text = Localization.instance.Localize(keyNames[i]);
-                }
+                GameObject key = Object.Instantiate(keyTemplate.gameObject, keys, false);
+                key.SetActive(true);
+                key.GetComponentInChildren<TextMeshProUGUI>().text = Localization.instance.Localize(keyNames[i]);
             }
 
             hint.Group = item.GetComponent<CanvasGroup>() ?? item.AddComponent<CanvasGroup>();
@@ -621,7 +597,7 @@ internal static class HoeKeyHints
     private static string LongestLabel()
     {
         string longest = "";
-        foreach (string token in AllLabels)
+        foreach (string token in PanelLabels[0].Concat(PanelLabels[1]))
         {
             string text = Localization.instance.Localize(token);
             if (text.Length > longest.Length)
@@ -631,23 +607,6 @@ internal static class HoeKeyHints
         }
 
         return longest;
-    }
-
-    /// <summary>
-    /// A row of the panel: one hint, and any inline hints to its left.
-    /// </summary>
-    private static Transform CreateRow(Transform stack)
-    {
-        GameObject row = new("BetterHoe_HintRow", typeof(RectTransform));
-        row.transform.SetParent(stack, false);
-        HorizontalLayoutGroup layout = row.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = InlineSpacing;
-        layout.childAlignment = TextAnchor.MiddleRight;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = false;
-        layout.childForceExpandHeight = false;
-        return row.transform;
     }
 
     /// <summary>
@@ -689,27 +648,10 @@ internal static class HoeKeyHints
         layout.childForceExpandHeight = false;
 
         // As tall as a key box, whether or not the row controls its children's heights.
-        ((RectTransform)group.transform).sizeDelta = new Vector2(0f, IconHeight);
+        ((RectTransform)group.transform).sizeDelta = new Vector2(0f, KeyHeight);
         LayoutElement size = group.AddComponent<LayoutElement>();
-        size.minHeight = size.preferredHeight = IconHeight;
+        size.minHeight = size.preferredHeight = KeyHeight;
         return group.transform;
-    }
-
-    /// <summary>
-    /// The scroll wheel icon, laid out the size of a key box but drawn bigger, as its sprite is padded.
-    /// </summary>
-    private static void AddScrollIcon(Transform template, Transform parent)
-    {
-        GameObject icon = Object.Instantiate(template.gameObject, parent, false);
-        icon.SetActive(true);
-        Image image = icon.GetComponent<Image>();
-        image.preserveAspect = true;
-        float aspect = image.sprite != null ? image.sprite.rect.width / image.sprite.rect.height : 0.6f;
-        LayoutElement layout = icon.GetComponent<LayoutElement>() ?? icon.AddComponent<LayoutElement>();
-        layout.minWidth = layout.preferredWidth = IconHeight * aspect * IconScale;
-        layout.minHeight = layout.preferredHeight = IconHeight;
-        layout.flexibleWidth = layout.flexibleHeight = 0f;
-        icon.transform.localScale = new Vector3(IconScale, IconScale, 1f);
     }
 
     /// <summary>
@@ -751,33 +693,26 @@ internal static class HoeKeyHints
         float[] keyWidths = new float[2];
         if (Hints.Count > 0)
         {
-            // The label with the most letters isn't always the widest, so measure every label. Some labels show on
-            // either side (a modifier's row on the left, and what the scroll wheel does with it on the right).
+            // The label with the most letters isn't always the widest, so measure every label.
             TextMeshProUGUI measure = Hints[0].LabelText;
-            foreach (string token in AllLabels)
+            for (int side = 0; side < PanelLabels.Length; side++)
             {
-                float width = measure.GetPreferredValues(Localization.instance.Localize(token)).x;
-                labelWidths[(int)Side.Left] = Mathf.Max(labelWidths[(int)Side.Left], width);
-                labelWidths[(int)Side.Right] = Mathf.Max(labelWidths[(int)Side.Right], width);
-            }
-        }
-
-        // Inline hints keep their own widths.
-        foreach (Hint hint in Hints)
-        {
-            if (!hint.Inline)
-            {
-                keyWidths[(int)hint.Side] = Mathf.Max(keyWidths[(int)hint.Side], LayoutUtility.GetPreferredWidth(KeyGroup(hint)));
+                foreach (string token in PanelLabels[side])
+                {
+                    labelWidths[side] = Mathf.Max(labelWidths[side], measure.GetPreferredValues(Localization.instance.Localize(token)).x);
+                }
             }
         }
 
         foreach (Hint hint in Hints)
         {
-            if (!hint.Inline)
-            {
-                SetWidth(hint.LabelText.gameObject, labelWidths[(int)hint.Side]);
-                SetWidth(KeyGroup(hint).gameObject, keyWidths[(int)hint.Side]);
-            }
+            keyWidths[(int)hint.Side] = Mathf.Max(keyWidths[(int)hint.Side], LayoutUtility.GetPreferredWidth(KeyGroup(hint)));
+        }
+
+        foreach (Hint hint in Hints)
+        {
+            SetWidth(hint.LabelText.gameObject, labelWidths[(int)hint.Side]);
+            SetWidth(KeyGroup(hint).gameObject, keyWidths[(int)hint.Side]);
         }
     }
 

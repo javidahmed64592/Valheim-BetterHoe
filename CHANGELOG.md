@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Dynamic keyhints:** instead of a row for every key combination, the left panel shows what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool, and the mouse and scroll wheel hints on the right change while a modifier is held to say what each does with it. Holding `Alt` also shows what adding `Ctrl` or `Shift` does.
+- **Dynamic keyhints**, laid out like BetterHammer's and PaintBrush's: the modifiers on the left, saying what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool; the mouse buttons and scroll wheel along the bottom, changing while a modifier is held to say what each does with it; and the other keys (clear marked ground, brush size, undo, redo) at the bottom right. Holding `Alt` also shows what adding `Ctrl` or `Shift` does.
 
 ## 0.5.0
 
