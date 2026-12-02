@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Dynamic keyhints:** instead of a row for every key combination, the left panel shows what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool, and the mouse and scroll wheel hints on the right change while a modifier is held to say what each does with it. Holding `Alt` also shows what adding `Ctrl` or `Shift` does.
+
 ## 0.5.0
 
 - **Edge blend for every height tool:** Level, Raise and Lower ground and Reset height ease the ground around the area, or marked ground, into the change in a smooth curve instead of a step, like a ramp's sides. It previews in violet; change it with `Ctrl+Alt+Scroll` (0 to 6 m). The ramp shares it, so the setting moved from `[Ramp]` to `[Area]`, and your value carries over.

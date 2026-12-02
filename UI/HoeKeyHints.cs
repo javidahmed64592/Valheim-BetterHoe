@@ -15,14 +15,22 @@ using Object = UnityEngine.Object;
 namespace BetterHoe.UI;
 
 /// <summary>
+/// <para>
 /// The key hints while the hoe is out. With the hoe menu closed, the vanilla hint row is hidden and the hints are
-/// drawn in two panels instead, built from clones of the vanilla hint parts: the area and marking hints, which
-/// apply to every tool, at the left edge just below the hotbar, and the selected tool's own hints at the bottom
-/// right. Each hint has
-/// a fixed row: one that doesn't apply right now is invisible but keeps its space, so nothing moves when the
-/// tool or the grid changes. A hint's text only changes when its key does something different. With the hoe
-/// menu open, the vanilla row (with its menu hints) is shown, relabelled for the hoe. Everything vanilla is
-/// put back when the hoe is put away.
+/// drawn in two panels instead, built from clones of the vanilla hint parts.
+/// </para>
+/// <para>
+/// The hints follow the modifier keys held, rather than listing every combination. The left panel, at the left
+/// edge just below the hotbar, has a row per modifier saying what it's for with the selected tool (Left Alt for
+/// marking, Left Ctrl for the width and grid, Left Shift for the length and keeping the paint; while Alt is held,
+/// what adding Ctrl or Shift does), plus the clear region and brush keys. The right panel, at the bottom right, has
+/// the mouse buttons and scroll wheel, labelled with what they do with the modifiers held now, plus undo and redo.
+/// </para>
+/// <para>
+/// Each hint has a fixed row: one that doesn't apply right now is invisible but keeps its space, so nothing moves
+/// when the tool, the grid or the keys held change. With the hoe menu open, the vanilla row (with its menu hints)
+/// is shown, relabelled for the hoe. Everything vanilla is put back when the hoe is put away.
+/// </para>
 /// </summary>
 internal static class HoeKeyHints
 {
@@ -56,16 +64,6 @@ internal static class HoeKeyHints
     private const float InlineSpacing = 28f;
 
     /// <summary>
-    /// The left panel's labels; every other label is the right panel's. Each panel's label column is as wide as
-    /// its own widest label.
-    /// </summary>
-    private static readonly string[] LeftLabels =
-    [
-        "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
-        "$betterhoe_hint_brush", "$betterhoe_hint_width", "$betterhoe_hint_length", "$betterhoe_hint_grid",
-    ];
-
-    /// <summary>
     /// The left panel's top left corner, in HUD units from the screen's top left corner: lined up with the hotbar's
     /// left edge, with room for the top-left messages under it, as BetterHammer's left panel.
     /// </summary>
@@ -88,6 +86,11 @@ internal static class HoeKeyHints
         /// The terrain tool when it uses the grid; null with vanilla's brush.
         /// </summary>
         public HoeTool AreaTool;
+
+        /// <summary>The modifier keys held.</summary>
+        public bool Alt;
+        public bool Ctrl;
+        public bool Shift;
     }
 
     /// <summary>
@@ -121,80 +124,27 @@ internal static class HoeKeyHints
     /// </summary>
     private static readonly List<Hint> Hints =
     [
-        new Hint { Side = Side.Left, Keys = ["Left Alt", "$KEY_Remove"], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_mark" : null },
-        new Hint
-        {
-            Side = Side.Left,
-            Keys = ["Left Alt", "$KEY_BuildMenu"],
-            Label = s => AreaTool.CanMark(s.AreaTool) && !MarkedRegion.IsEmpty ? "$betterhoe_hint_unmark" : null,
-        },
+        new Hint { Side = Side.Left, Keys = ["Left Alt"], Label = AltLabel },
+        new Hint { Side = Side.Left, Keys = ["Left Ctrl"], Label = CtrlLabel },
+        new Hint { Side = Side.Left, Keys = ["Left Shift"], Label = ShiftLabel },
         new Hint { Side = Side.Left, Keys = [ClearRegionKey], Label = ClearRegionLabel },
         new Hint { Side = Side.Left, Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
-        new Hint
-        {
-            // A chunk brush has a fixed size; the ramp's width still applies.
-            Side = Side.Left,
-            Keys = ["Left Ctrl", ScrollIcon],
-            Label = s => s.AreaTool != null && (s.AreaTool.Shape == ShapeMode.Ramp || !AreaTool.ChunkBrush) ? "$betterhoe_hint_width" : null,
-        },
-        new Hint
-        {
-            Side = Side.Left,
-            Keys = ["Left Shift", ScrollIcon],
-            Label = s => s.AreaTool != null && s.AreaTool.Shape != ShapeMode.Ramp && !AreaTool.ChunkBrush ? "$betterhoe_hint_length" : null,
-        },
-        new Hint
-        {
-            Side = Side.Left,
-            Keys = ["Left Ctrl", "$KEY_BuildMenu"],
-            Label = s => AreaTool.GridToggleApplies(s.Player) ? "$betterhoe_hint_grid" : null,
-        },
         new Hint { Keys = [UndoKey], Label = _ => UndoHistory.CanUndo ? "$betterhoe_hint_undo" : null },
         new Hint { Keys = [RedoKey], Label = _ => UndoHistory.CanRedo ? "$betterhoe_hint_redo" : null },
-        new Hint
-        {
-            Keys = ["Left Alt", ScrollIcon],
-            Label = s => s.AreaTool?.Shape switch
-            {
-                ShapeMode.Raise or ShapeMode.Lower => "$betterhoe_hint_step",
-                ShapeMode.Ramp => "$betterhoe_hint_blend",
-                ShapeMode.Smooth => "$betterhoe_hint_smooth_radius",
-                _ => null,
-            },
-        },
-        new Hint { Keys = ["Left Shift", "Left Alt", ScrollIcon], Label = s => s.AreaTool == HoeTool.Smooth ? "$betterhoe_hint_noise" : null },
-        new Hint
-        {
-            // The ramp shows its blend on Alt + scroll above, which also works.
-            Keys = ["Left Ctrl", "Left Alt", ScrollIcon],
-            Label = s => EdgeBlend.Applies(s.AreaTool) ? "$betterhoe_hint_blend" : null,
-        },
         new Hint
         {
             // Vanilla Level ground and Paved road level to the aimed height instead of the player's feet.
             Keys = ["$KEY_AltPlace"],
             Label = s => s.AreaTool == null && s.TerrainTool != null && s.Piece.m_allowAltGroundPlacement ? "$betterhoe_hint_altplace" : null,
         },
-        new Hint { Keys = [ScrollIcon], Label = s => s.TerrainTool == null ? "$hud_rotate" : null },
-        new Hint
-        {
-            Keys = ["Left Shift", "$KEY_Attack"],
-            Label = s => s.AreaTool != null && s.AreaTool.KeepsPaintWithShift && (s.AreaTool != HoeTool.Ramp || AreaTool.RampStarted)
-                ? "$betterhoe_hint_keep_paint"
-                : null,
-        },
-        new Hint { Keys = ["$KEY_Attack"], Label = PlaceLabel },
-        new Hint
-        {
-            Inline = true,
-            Keys = ["$KEY_BuildMenu"],
-            Label = _ => AreaTool.RampStarted ? "$betterhoe_hint_ramp_cancel" : "$betterhoe_hint_menu",
-        },
-        new Hint { Inline = true, Keys = ["$KEY_Remove"], Label = LockLabel },
+        new Hint { Keys = [ScrollIcon], Label = ScrollLabel },
+        new Hint { Keys = ["$KEY_Attack"], Label = AttackLabel },
+        new Hint { Inline = true, Keys = ["$KEY_BuildMenu"], Label = BuildMenuLabel },
+        new Hint { Inline = true, Keys = ["$KEY_Remove"], Label = RemoveLabel },
     ];
 
     /// <summary>
-    /// Every label a hint can show, so the label column is made wide enough for all of them.
+    /// Every label a hint can show, so the label columns are made wide enough for all of them.
     /// </summary>
     private static readonly string[] AllLabels =
     [
@@ -206,8 +156,123 @@ internal static class HoeKeyHints
         "$betterhoe_hint_path", "$betterhoe_hint_paved", "$betterhoe_hint_cultivate", "$betterhoe_hint_reset_paint",
         "$betterhoe_hint_mark", "$betterhoe_hint_unmark", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
         "$betterhoe_hint_smooth", "$betterhoe_hint_smooth_radius", "$betterhoe_hint_keep_paint", "$betterhoe_hint_brush",
-        "$betterhoe_hint_noise",
+        "$betterhoe_hint_noise", "$betterhoe_hint_mode_marking", "$betterhoe_hint_mode_size", "$betterhoe_hint_mode_length",
     ];
+
+    /// <summary>Ctrl + scroll sets the width; a chunk brush has a fixed size, but the ramp's width still applies.</summary>
+    private static bool WidthApplies(State state)
+    {
+        return state.AreaTool != null && (state.AreaTool.Shape == ShapeMode.Ramp || !AreaTool.ChunkBrush);
+    }
+
+    /// <summary>Shift + scroll sets the length, except for the ramp (which runs between its two ends) and a chunk brush.</summary>
+    private static bool LengthApplies(State state)
+    {
+        return state.AreaTool != null && state.AreaTool.Shape != ShapeMode.Ramp && !AreaTool.ChunkBrush;
+    }
+
+    /// <summary>Shift + place keeps the ground's paint, for the shaping tools (the ramp once it's started).</summary>
+    private static bool KeepPaintApplies(State state)
+    {
+        return state.AreaTool != null && state.AreaTool.KeepsPaintWithShift && (state.AreaTool != HoeTool.Ramp || AreaTool.RampStarted);
+    }
+
+    /// <summary>What Alt + scroll changes for the tool.</summary>
+    private static string AltScrollLabel(State state)
+    {
+        return state.AreaTool?.Shape switch
+        {
+            ShapeMode.Raise or ShapeMode.Lower => "$betterhoe_hint_step",
+            ShapeMode.Ramp => "$betterhoe_hint_blend",
+            ShapeMode.Smooth => "$betterhoe_hint_smooth_radius",
+            _ => null,
+        };
+    }
+
+    /// <summary>Left Alt: marking ground, or with a tool that can't mark, what it does to the scroll wheel.</summary>
+    private static string AltLabel(State state)
+    {
+        return AreaTool.CanMark(state.AreaTool) ? "$betterhoe_hint_mode_marking" : AltScrollLabel(state);
+    }
+
+    /// <summary>Ctrl + Alt + scroll sets the edge blend, as Alt + scroll does for the ramp.</summary>
+    private static bool BlendApplies(State state)
+    {
+        return EdgeBlend.Applies(state.AreaTool) || state.AreaTool?.Shape == ShapeMode.Ramp;
+    }
+
+    /// <summary>Left Ctrl: the width and the grid; while Alt is held, the edge blend.</summary>
+    private static string CtrlLabel(State state)
+    {
+        return (state.Alt, WidthApplies(state), AreaTool.GridToggleApplies(state.Player)) switch
+        {
+            (true, _, _) when BlendApplies(state) => "$betterhoe_hint_blend",
+            (true, _, _) => null,
+            (false, true, true) => "$betterhoe_hint_mode_size",
+            (false, true, false) => "$betterhoe_hint_width",
+            (false, false, true) => "$betterhoe_hint_grid",
+            _ => null,
+        };
+    }
+
+    /// <summary>Left Shift: the length and keeping the ground's paint; while Alt is held, Smooth's noise.</summary>
+    private static string ShiftLabel(State state)
+    {
+        return (state.Alt, LengthApplies(state), KeepPaintApplies(state)) switch
+        {
+            (true, _, _) when state.AreaTool == HoeTool.Smooth => "$betterhoe_hint_noise",
+            (true, _, _) => null,
+            (false, true, true) => "$betterhoe_hint_mode_length",
+            (false, true, false) => "$betterhoe_hint_length",
+            (false, false, true) => "$betterhoe_hint_keep_paint",
+            _ => null,
+        };
+    }
+
+    /// <summary>The scroll wheel with the modifiers held, in the order the hoe checks them.</summary>
+    private static string ScrollLabel(State state)
+    {
+        return (state.Alt, state.Ctrl, state.Shift) switch
+        {
+            (true, true, _) when BlendApplies(state) => "$betterhoe_hint_blend",
+            (true, false, true) when state.AreaTool == HoeTool.Smooth => "$betterhoe_hint_noise",
+            (false, true, _) when WidthApplies(state) => "$betterhoe_hint_width",
+            (false, false, true) when LengthApplies(state) => "$betterhoe_hint_length",
+            (true, false, false) => AltScrollLabel(state),
+            (false, false, false) when state.TerrainTool == null => "$hud_rotate",
+            _ => null,
+        };
+    }
+
+    /// <summary>The place button: the tool's action, or with Shift for the shaping tools, keeping the ground's paint.</summary>
+    private static string AttackLabel(State state)
+    {
+        return state.Shift && !state.Alt && KeepPaintApplies(state) ? "$betterhoe_hint_keep_paint" : PlaceLabel(state);
+    }
+
+    /// <summary>Right-click: unmarks ground with Alt, turns the grid on or off with Ctrl, and otherwise opens the menu.</summary>
+    private static string BuildMenuLabel(State state)
+    {
+        return (state.Alt, state.Ctrl) switch
+        {
+            (true, _) when AreaTool.CanMark(state.AreaTool) && !MarkedRegion.IsEmpty => "$betterhoe_hint_unmark",
+            (false, true) when AreaTool.GridToggleApplies(state.Player) => "$betterhoe_hint_grid",
+            (false, false) when AreaTool.RampStarted => "$betterhoe_hint_ramp_cancel",
+            (false, false) => "$betterhoe_hint_menu",
+            _ => null,
+        };
+    }
+
+    /// <summary>Middle-click: marks ground with Alt, and otherwise locks the height.</summary>
+    private static string RemoveLabel(State state)
+    {
+        return state.Alt switch
+        {
+            true when AreaTool.CanMark(state.AreaTool) => "$betterhoe_hint_mark",
+            true => null,
+            false => LockLabel(state),
+        };
+    }
 
     /// <summary>
     /// Middle-click locks the height for Level ground and the ramp on the grid; with anything else it does nothing.
@@ -294,6 +359,9 @@ internal static class HoeKeyHints
         Current.Piece = piece;
         Current.TerrainTool = AreaTool.SelectedTerrainTool(player);
         Current.AreaTool = AreaTool.ActiveTool(player);
+        Current.Alt = Keys.Alt;
+        Current.Ctrl = Keys.Ctrl;
+        Current.Shift = Keys.Shift;
 
         // With the menu open, vanilla's row carries the menu's own hints, so it stays, relabelled.
         if (Hud.IsPieceSelectionVisible())
@@ -683,12 +751,14 @@ internal static class HoeKeyHints
         float[] keyWidths = new float[2];
         if (Hints.Count > 0)
         {
-            // The label with the most letters isn't always the widest, so measure every label.
+            // The label with the most letters isn't always the widest, so measure every label. Some labels show on
+            // either side (a modifier's row on the left, and what the scroll wheel does with it on the right).
             TextMeshProUGUI measure = Hints[0].LabelText;
             foreach (string token in AllLabels)
             {
-                int side = Array.IndexOf(LeftLabels, token) >= 0 ? (int)Side.Left : (int)Side.Right;
-                labelWidths[side] = Mathf.Max(labelWidths[side], measure.GetPreferredValues(Localization.instance.Localize(token)).x);
+                float width = measure.GetPreferredValues(Localization.instance.Localize(token)).x;
+                labelWidths[(int)Side.Left] = Mathf.Max(labelWidths[(int)Side.Left], width);
+                labelWidths[(int)Side.Right] = Mathf.Max(labelWidths[(int)Side.Right], width);
             }
         }
 

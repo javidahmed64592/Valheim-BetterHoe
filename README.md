@@ -142,13 +142,17 @@ Pathen, Paved road, Cultivate and Reset paint paint exactly the area, or all mar
 
 ## Keyhints
 
-On-screen keyhints show every keybind: marking, the brush, area size and the grid on the left, and the selected tool's own keys on the right.
+The keyhints follow the keys you hold, so they show what each key does right now rather than every combination at once.
+
+The left panel shows what each modifier does with the selected tool: `Left Alt` for marking ground, `Left Ctrl` for the width and the grid, and `Left Shift` for the length and keeping the ground's paint. While `Alt` is held, it shows what adding `Ctrl` (edge blend) or `Shift` (Smooth's noise) does. The clear and brush keys are there too.
 
 ### Left Panel
 
 ![Keyhints Left](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints.png)
 
 ### Right Panel
+
+The right panel shows the mouse buttons and the scroll wheel. Hold a modifier and their labels change to say what they do with it, such as **Mark ground** on the middle button while `Alt` is held, or **Width** on the scroll wheel while `Ctrl` is held.
 
 ![Keyhints Right](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_right.png)
 
