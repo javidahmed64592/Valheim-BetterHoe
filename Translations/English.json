@@ -90,5 +90,6 @@
   "betterhoe_hint_mode_marking": "Marking",
   "betterhoe_hint_mode_size": "Width and grid",
   "betterhoe_hint_mode_length": "Length and keep paint",
+  "betterhoe_hint_zoom": "Zoom",
   "betterhoe_region_restored": "Marked the last cleared ground again ($1 squares)"
 }

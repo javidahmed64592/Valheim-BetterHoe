@@ -227,19 +227,36 @@ internal static class HoeKeyHints
         };
     }
 
-    /// <summary>The scroll wheel with the modifiers held, in the order the hoe checks them.</summary>
+    /// <summary>
+    /// The scroll wheel. With the grid's area and a modifier held, it changes the area, in the order the hoe checks
+    /// them. Otherwise it does what the game does: rotates the piece, or zooms the camera when there's nothing to
+    /// rotate; rotating the grid's area changes nothing, so that isn't shown.
+    /// </summary>
     private static string ScrollLabel(State state)
     {
+        bool area = state.AreaTool != null;
+        bool modifier = state.Alt || state.Ctrl || state.Shift;
         return (state.Alt, state.Ctrl, state.Shift) switch
         {
+            _ when (!area || !modifier) && CameraZooms(state.Player) => "$betterhoe_hint_zoom",
+            _ when !area => "$hud_rotate",
+            _ when !modifier => null,
             (true, true, _) when BlendApplies(state) => "$betterhoe_hint_blend",
             (true, false, true) when state.AreaTool == HoeTool.Smooth => "$betterhoe_hint_noise",
             (false, true, _) when WidthApplies(state) => "$betterhoe_hint_width",
             (false, false, true) when LengthApplies(state) => "$betterhoe_hint_length",
             (true, false, false) => AltScrollLabel(state),
-            (false, false, false) when state.TerrainTool == null => "$hud_rotate",
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Whether the scroll wheel moves the camera rather than rotating the piece: with a piece that can't rotate, or
+    /// aiming at nothing (the game's own test, in GameCamera.UpdateCamera).
+    /// </summary>
+    private static bool CameraZooms(Player player)
+    {
+        return player.InRepairMode() || !player.CanRotatePiece() || player.GetPlacementStatus() == Player.PlacementStatus.NoRayHits;
     }
 
     /// <summary>The place button: the tool's action, or with Shift for the shaping tools, keeping the ground's paint.</summary>
