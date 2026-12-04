@@ -141,7 +141,7 @@ internal static class AreaTool
         _keepPaint = config.Bind("Area", "Keep Ground Paint", false,
             "Level, Raise, Lower and Ramp change the height without painting dirt, so paths, paving and grass stay. " +
             "Toggle it in game with the Keep Ground Paint key.");
-        KeepPaintKey = KeyBinding.Bind(config, "Keybinds", "Keep Ground Paint", KeyCode.P, KeyModifier.None,
+        KeepPaintKey = KeyBinding.Bind(config, "Keybinds", "Keep Ground Paint", KeyCode.Z, KeyModifier.None,
             "Turns Keep Ground Paint on or off: Level, Raise, Lower and Ramp change the height without painting dirt.");
         BrushKey = KeyBinding.Bind(config, "Keybinds", "Brush Size", KeyCode.Y, KeyModifier.None,
             "Switches the area under the aim between Width x Length and a quarter, half or whole chunk.");
@@ -410,6 +410,7 @@ internal static class AreaTool
             return;
         }
 
+        Overlay.LineStep = GridStep;
         ShowWallGrid(tool);
         if (tool == HoeTool.Ramp)
         {
@@ -1029,12 +1030,12 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// Aimed at a wall (a built piece's side): a grid on it, its lines every grid step up the wall, and for Level ground
+    /// Aimed at a wall (a built piece's side, or ground steep enough to be one): a grid on it, its lines every grid step up the wall, and for Level ground
     /// the height a click would level to across it, so where the ground will meet the wall shows against the grid.
     /// </summary>
     private static void ShowWallGrid(HoeTool tool)
     {
-        if (_aimOnTerrain || Mathf.Abs(_aimNormal.y) > 0.3f)
+        if (Mathf.Abs(_aimNormal.y) > 0.5f)
         {
             Overlay.HideWall();
             return;

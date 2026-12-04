@@ -54,18 +54,18 @@ With [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)
 
 The height tools preview the new surface in blue. Their edges blend into the ground around them in a smooth curve, previewed in violet.
 Like vanilla, ground can't move more than 8 m from its natural height.
-Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you turn on Keep ground paint with `P`, so paths, paving and grass stay. It stays on until you press `P` again.
+Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you turn on Keep ground paint with `Z`, so paths, paving and grass stay. It stays on until you press `Z` again.
 
 | Key                | Action                                                       |
 | ------------------ | ------------------------------------------------------------ |
 | `Ctrl+Alt+Scroll`  | Edge blend: 0, 1, 2, 3, 4 or 6 m (0 for none).               |
-| `P`                | Keep ground paint on or off: change the height without painting dirt. |
+| `Z`                | Keep ground paint on or off: change the height without painting dirt. |
 
 ### Level
 
 Flattens the area to the height you aim at. Hold `Shift` to snap the height to the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), as `Shift` snaps to the grid in BetterHammer, so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
 
-Aim at a wall and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Shift` to see the height on the grid.
+Aim at a wall, or ground steep enough to be one, and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Shift` to see the height on the grid.
 
 | Key                  | Action                                                       |
 | -------------------- | ------------------------------------------------------------ |
