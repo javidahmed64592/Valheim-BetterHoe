@@ -111,6 +111,11 @@ internal sealed class GridOverlay
 
     private readonly Layer _grid = new("BetterHoe_Grid");
     private readonly Layer _area = new("BetterHoe_Area");
+    private readonly Layer _wall = new("BetterHoe_WallGrid");
+
+    /// <summary>What the wall grid was last built for; it's rebuilt when this changes.</summary>
+    private object _wallKey;
+    private bool _hasWall;
 
     private Vector2Int _gridCenter;
     private int _gridFrame = -100;
@@ -194,11 +199,124 @@ internal sealed class GridOverlay
     {
         _grid.SetActive(false);
         _area.SetActive(false);
+        HideWall();
+    }
+
+    // ----- Wall grid -----
+
+    /// <summary>
+    /// <para>
+    /// A grid on the wall aimed at, so the height the ground will be levelled to shows against the grid: horizontal
+    /// lines every `step` metres up the wall (the build grid's snap distance, which Alt+Left-Click levels to), thicker
+    /// every 2 m, and on a wall facing a world axis vertical lines on the terrain grid's metres. `level`, if given, is
+    /// drawn across it in the area colour: the height a click would level to.
+    /// </para>
+    /// <para>
+    /// The heights are world heights, the same as BetterHammer's grid on a wall, so the two line up.
+    /// </para>
+    /// </summary>
+    public void ShowWall(Vector3 aim, Vector3 normal, float step, float? level)
+    {
+        Vector3 facing = new(normal.x, 0f, normal.z);
+        if (facing.sqrMagnitude < 0.01f || step <= 0f || !_wall.Ensure())
+        {
+            HideWall();
+            return;
+        }
+
+        facing.Normalize();
+        (Vector3, Vector3, float, float?) key = (new Vector3(Mathf.Round(aim.x * 4f), Mathf.Round(aim.y * 4f), Mathf.Round(aim.z * 4f)),
+            new Vector3(Mathf.Round(facing.x * 20f), 0f, Mathf.Round(facing.z * 20f)), step, level);
+        if (!_hasWall || !key.Equals(_wallKey))
+        {
+            BuildWall(aim, facing, step, level);
+            _wallKey = key;
+            _hasWall = true;
+        }
+
+        _wall.SetActive(true);
+    }
+
+    public void HideWall()
+    {
+        _wall.SetActive(false);
+    }
+
+    private void BuildWall(Vector3 aim, Vector3 facing, float step, float? level)
+    {
+        MeshBuilder lines = new();
+        MeshBuilder levelLine = new();
+        Vector3 along = Vector3.Cross(Vector3.up, facing).normalized;
+        Vector3 lift = facing * Lift;
+        float radius = Radius;
+        float minorWidth = _lineWidth.Value * _minorLineScale.Value;
+        Color color = _lineColor.Value;
+
+        // Across the wall: every step up and down from the aim, within the radius.
+        int lowest = Mathf.CeilToInt((aim.y - radius) / step);
+        int highest = Mathf.FloorToInt((aim.y + radius) / step);
+        for (int k = lowest; k <= highest; k++)
+        {
+            float height = k * step;
+            bool major = Mathf.Abs(height - (Mathf.Round(height / 2f) * 2f)) < 0.001f;
+            Vector3 middle = new(aim.x, height, aim.z);
+            AddWallLine(lines, aim, middle - (along * radius) + lift, middle + (along * radius) + lift, Vector3.up,
+                major ? _lineWidth.Value : minorWidth, color);
+        }
+
+        // Up the wall: only on a wall facing a world axis, where the terrain grid's metres meet it square.
+        bool facesX = Mathf.Abs(facing.x) > 0.95f;
+        bool facesZ = Mathf.Abs(facing.z) > 0.95f;
+        if (facesX || facesZ)
+        {
+            float centre = facesX ? aim.z : aim.x;
+            for (int m = Mathf.CeilToInt(centre - radius); m <= Mathf.FloorToInt(centre + radius); m++)
+            {
+                Vector3 bottom = facesX ? new Vector3(aim.x, aim.y - radius, m) : new Vector3(m, aim.y - radius, aim.z);
+                Vector3 top = bottom + (Vector3.up * radius * 2f);
+                AddWallLine(lines, aim, bottom + lift, top + lift, along, m % 2 == 0 ? _lineWidth.Value : minorWidth, color);
+            }
+        }
+
+        if (level is float levelHeight)
+        {
+            Vector3 middle = new(aim.x, levelHeight, aim.z);
+            Vector3 raised = facing * (Lift + 0.01f);
+            AddWallLine(levelLine, aim, middle - (along * radius) + raised, middle + (along * radius) + raised, Vector3.up,
+                _areaLineWidth.Value, _areaColor.Value);
+        }
+
+        _wall.Apply(lines, levelLine);
+    }
+
+    /// <summary>
+    /// A straight line on the wall from `from` to `to`, `width` wide across `across`, fading out past Fade Start from
+    /// the aim. Split into half-metre pieces so the fade follows it.
+    /// </summary>
+    private static void AddWallLine(MeshBuilder mesh, Vector3 aim, Vector3 from, Vector3 to, Vector3 across, float width, Color color)
+    {
+        Vector3 half = across * (width / 2f);
+        int pieces = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / 0.5f));
+        for (int i = 0; i < pieces; i++)
+        {
+            Vector3 a = Vector3.Lerp(from, to, i / (float)pieces);
+            Vector3 b = Vector3.Lerp(from, to, (i + 1) / (float)pieces);
+            Color colorA = Faded(color, Vector3.Distance(a, aim));
+            Color colorB = Faded(color, Vector3.Distance(b, aim));
+            mesh.AddQuad(a - half, a + half, b + half, b - half, colorA, colorA, colorB, colorB);
+        }
+    }
+
+    private static Color Faded(Color color, float distance)
+    {
+        float alpha = color.a * Mathf.Clamp01(1f - ((distance - FadeStart) / (Radius - FadeStart)));
+        return new Color(color.r, color.g, color.b, alpha);
     }
 
     public void Destroy()
     {
         _grid.Destroy();
+        _wall.Destroy();
         _area.Destroy();
         _hasGrid = false;
         _hasArea = false;

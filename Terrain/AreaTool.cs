@@ -331,12 +331,16 @@ internal static class AreaTool
         private set;
     }
 
-    internal static void SetAim(Vector3 point, bool onTerrain)
+    internal static void SetAim(Vector3 point, bool onTerrain, Vector3 normal)
     {
         _aimFrame = Time.frameCount;
         _aimPoint = point;
         _aimOnTerrain = onTerrain;
+        _aimNormal = normal;
     }
+
+    /// <summary>The surface's normal where the aim hit, to tell a wall from the ground.</summary>
+    private static Vector3 _aimNormal = Vector3.up;
 
     private static bool HasAim => Time.frameCount - _aimFrame <= 2;
 
@@ -392,6 +396,7 @@ internal static class AreaTool
             return;
         }
 
+        ShowWallGrid(tool);
         if (tool == HoeTool.Ramp)
         {
             ShowRamp();
@@ -997,13 +1002,32 @@ internal static class AreaTool
     }
 
     /// <summary>
+    /// Aimed at a wall (a built piece's side): a grid on it, its lines every grid step up the wall, and for Level ground
+    /// the height a click would level to across it, so where the ground will meet the wall shows against the grid.
+    /// </summary>
+    private static void ShowWallGrid(HoeTool tool)
+    {
+        if (_aimOnTerrain || Mathf.Abs(_aimNormal.y) > 0.3f)
+        {
+            Overlay.HideWall();
+            return;
+        }
+
+        float? level = tool.Shape == ShapeMode.Flatten ? ToolValue(tool) : null;
+        Overlay.ShowWall(_aimPoint, _aimNormal, GridStep, level);
+    }
+
+    /// <summary>The build grid's snap distance: BetterHammer's, or 0.5 m without it.</summary>
+    private static float GridStep => HammerBridge.GridSnapDistance() ?? 0.5f;
+
+    /// <summary>
     /// For Alt+Left-Click with Level ground: the height rounded to the build grid's steps, BetterHammer's snap distance
     /// or 0.5 m without it, so floors built on the ground line up with the grid. A plain click levels to the height as
     /// it is, so ground under a base built off the grid can still be levelled to meet it.
     /// </summary>
     private static float SnapHeight(float height)
     {
-        float step = HammerBridge.GridSnapDistance() ?? 0.5f;
+        float step = GridStep;
         return step > 0f ? Mathf.Round(height / step) * step : height;
     }
 

@@ -65,6 +65,8 @@ Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you hold `Shif
 
 Flattens the area to the height you aim at. `Alt+Left-Click` levels to the nearest height on the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
 
+Aim at a wall and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Alt` to see the rounded height.
+
 | Key            | Action                                                       |
 | -------------- | ------------------------------------------------------------ |
 | `Left-Click`   | Level the area.                                              |
