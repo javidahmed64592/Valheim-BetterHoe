@@ -424,12 +424,25 @@ internal static class AreaTool
     }
 
     /// <summary>
+    /// True from an Alt+click on a piece selected with BetterHammer until both buttons are let go, so the click marks
+    /// (or unmarks) the selection's ground once and doesn't sweep the area along afterwards.
+    /// </summary>
+    private static bool _selectionClick;
+
+    /// <summary>
     /// Alt+middle-click marks the area under the aim and Alt+right-click unmarks it; holding either sweeps it
-    /// along as the aim moves. The clear key unmarks everything, or with nothing marked marks the last cleared
+    /// along as the aim moves. Aimed at a piece selected with BetterHammer, they mark or unmark the ground under the
+    /// whole selection instead. The clear key unmarks everything, or with nothing marked marks the last cleared
     /// ground again.
     /// </summary>
     private static void HandleMarking(Player player, HoeTool tool)
     {
+        if (CanMark(tool) && HammerBridge.Selection().Count > 0)
+        {
+            // The selection can be marked, so it stays lit.
+            HammerBridge.ShowSelection();
+        }
+
         if (!Input.GetMouseButton(2))
         {
             _regionLimitWarned = false;
@@ -457,6 +470,23 @@ internal static class AreaTool
             }
         }
 
+        if (_selectionClick)
+        {
+            _selectionClick = Input.GetMouseButton(1) || Input.GetMouseButton(2);
+            BlocksMenu |= Input.GetMouseButton(1);
+            return;
+        }
+
+        bool middle = Input.GetMouseButtonDown(2);
+        bool right = Input.GetMouseButtonDown(1);
+        if (CanMark(tool) && Keys.Alt && (middle || right) && AimedSelection() != null)
+        {
+            _selectionClick = true;
+            BlocksMenu |= right;
+            MarkSelection(player, mark: middle);
+            return;
+        }
+
         // Shift (run) and Ctrl (sneak) are fine, so you can mark ground while running or sneaking.
         if (!CanMark(tool) || !Keys.Alt || !HasAim)
         {
@@ -475,6 +505,51 @@ internal static class AreaTool
             // The build menu stays shut until the button is let go (see Player_UpdateBuildGuiInput_Patch).
             BlocksMenu = true;
             _ = MarkedRegion.Unmark(CurrentArea());
+        }
+    }
+
+    /// <summary>
+    /// The piece aimed at, if it's selected with BetterHammer: the first piece along the camera's line within building
+    /// reach, as the game finds the piece to remove.
+    /// </summary>
+    internal static Piece AimedSelection()
+    {
+        Player player = Player.m_localPlayer;
+        if (player == null || GameCamera.instance == null)
+        {
+            return null;
+        }
+
+        Transform camera = GameCamera.instance.transform;
+        if (!Physics.Raycast(camera.position, camera.forward, out RaycastHit hit, 50f, player.m_removeRayMask)
+            || Vector3.Distance(hit.point, player.m_eye.position) >= player.m_maxPlaceDistance)
+        {
+            return null;
+        }
+
+        Piece piece = hit.collider.GetComponentInParent<Piece>();
+        return HammerBridge.IsSelected(piece) ? piece : null;
+    }
+
+    /// <summary>Marks (or unmarks) the ground under every piece selected with BetterHammer.</summary>
+    private static void MarkSelection(Player player, bool mark)
+    {
+        HashSet<(int x, int z)> cells = Footprint.CellsUnder(HammerBridge.Selection());
+        if (!mark)
+        {
+            int removed = MarkedRegion.UnmarkCells(cells);
+            player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$betterhoe_region_selection_unmarked",
+                removed.ToString(CultureInfo.InvariantCulture)));
+            return;
+        }
+
+        int added = MarkedRegion.MarkCells(cells, MaxRegionSize, out bool fits);
+        player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$betterhoe_region_selection_marked",
+            added.ToString(CultureInfo.InvariantCulture)));
+        if (!fits)
+        {
+            player.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$betterhoe_region_too_big",
+                MaxRegionSize.ToString(CultureInfo.InvariantCulture)));
         }
     }
 
