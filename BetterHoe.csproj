@@ -4,7 +4,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BetterHoe</AssemblyName>
     <Description>Shape terrain on a grid with the hoe: level, smooth, raise, lower, paint and reset exact areas, build smooth ramps, and take out a hoe with one key.</Description>
-    <Version>0.6.0</Version>
+    <Version>1.0.0</Version>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

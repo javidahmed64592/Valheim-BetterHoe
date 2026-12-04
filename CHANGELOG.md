@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0
+## 1.0.0
 
 - **Level to the build grid's heights:** `Shift+Left-Click` with Level ground levels to the nearest height on BetterHammer's grid (its snap distance, or 0.5 m without it), and `Shift+Middle-Click` locks that height, so floors built on the ground line up with the grid. A plain click keeps the exact height. Holding `Shift` at a wall, or at steep ground, shows a grid on it with the height you'd level to.
 - **Mark the ground under BetterHammer's selection:** aim at a selected piece and `Alt+Middle-Click` marks the ground under the whole selection, `Alt+Right-Click` unmarks it.
