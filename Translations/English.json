@@ -92,6 +92,8 @@
   "betterhoe_hint_clear_region": "Clear marked ground",
   "betterhoe_hint_restore_region": "Mark last ground again",
   "betterhoe_hint_mode_marking": "Marking",
+  "betterhoe_hint_mode_marking_grid": "Marking and grid height",
+  "betterhoe_hint_level_grid": "Level to grid height",
   "betterhoe_hint_mode_size": "Width and grid",
   "betterhoe_hint_mode_length": "Length and keep paint",
   "betterhoe_hint_zoom": "Zoom",

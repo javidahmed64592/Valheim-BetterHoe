@@ -34,7 +34,6 @@ internal static class AreaTool
     private static ConfigEntry<int> _width;
     private static ConfigEntry<int> _length;
     private static ConfigEntry<float> _step;
-    private static ConfigEntry<bool> _snapLevel;
     private static ConfigEntry<int> _maxSize;
     private static ConfigEntry<float> _blend;
     private static ConfigEntry<int> _smoothRadius;
@@ -116,10 +115,6 @@ internal static class AreaTool
         _length = config.Bind("Area", "Length", 4,
             new ConfigDescription("Length in metres of the area from south to north. Change it in game with Shift+Scroll.",
                 new AcceptableValueRange<int>(1, 64)));
-        _snapLevel = config.Bind("Area", "Snap Level Height", true,
-            "Level ground (and the height middle-click locks) snaps to whole steps of BetterHammer's build grid, so " +
-            "floors built on levelled ground line up with the grid; without BetterHammer, steps of 0.5 m. Off, it " +
-            "levels to the height aimed at.");
         _step = config.Bind("Area", "Height Step", 0.5f,
             new ConfigDescription("Metres that Raise ground and Lower ground move the area per use (0.1, 0.25, 0.5, 1 or 2). " +
                 "Change it in game with Alt+Scroll.",
@@ -976,9 +971,9 @@ internal static class AreaTool
             }
             else
             {
-                _lockedHeight = SnapHeight(_aimPoint.y);
+                _lockedHeight = _aimPoint.y;
                 player.Message(MessageHud.MessageType.TopLeft,
-                    Localization.instance.Localize("$betterhoe_height_locked", Metres(_lockedHeight.Value)));
+                    Localization.instance.Localize("$betterhoe_height_locked", Metres(_aimPoint.y)));
             }
         }
     }
@@ -1002,16 +997,12 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// The height rounded to the build grid's steps (see Snap Level Height): BetterHammer's snap distance, or 0.5 m
-    /// without it. Unchanged with the setting off.
+    /// For Alt+Left-Click with Level ground: the height rounded to the build grid's steps, BetterHammer's snap distance
+    /// or 0.5 m without it, so floors built on the ground line up with the grid. A plain click levels to the height as
+    /// it is, so ground under a base built off the grid can still be levelled to meet it.
     /// </summary>
     private static float SnapHeight(float height)
     {
-        if (!_snapLevel.Value)
-        {
-            return height;
-        }
-
         float step = HammerBridge.GridSnapDistance() ?? 0.5f;
         return step > 0f ? Mathf.Round(height / step) * step : height;
     }
@@ -1024,7 +1015,7 @@ internal static class AreaTool
         return tool.Shape switch
         {
             ShapeMode.Smooth => SmoothRadius,
-            ShapeMode.Flatten => _lockedHeight ?? SnapHeight(_aimPoint.y),
+            ShapeMode.Flatten => Keys.Alt ? SnapHeight(_lockedHeight ?? _aimPoint.y) : _lockedHeight ?? _aimPoint.y,
             ShapeMode.Raise => Step,
             ShapeMode.Lower => -Step,
             _ => 0f,

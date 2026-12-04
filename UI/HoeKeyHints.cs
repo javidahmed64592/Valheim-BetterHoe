@@ -140,7 +140,7 @@ internal static class HoeKeyHints
     private static readonly string[][] PanelLabels =
     [
         [
-            "$betterhoe_hint_mode_marking", "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_smooth_radius",
+            "$betterhoe_hint_mode_marking", "$betterhoe_hint_mode_marking_grid", "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_smooth_radius",
             "$betterhoe_hint_mode_size", "$betterhoe_hint_width", "$betterhoe_hint_grid", "$betterhoe_hint_noise",
             "$betterhoe_hint_mode_length", "$betterhoe_hint_length", "$betterhoe_hint_keep_paint", "$betterhoe_hint_altplace",
         ],
@@ -192,7 +192,12 @@ internal static class HoeKeyHints
     /// <summary>Left Alt: marking ground, or with a tool that can't mark, what it does to the scroll wheel.</summary>
     private static string AltLabel(State state)
     {
-        return AreaTool.CanMark(state.AreaTool) ? "$betterhoe_hint_mode_marking" : AltScrollLabel(state);
+        return (AreaTool.CanMark(state.AreaTool), state.AreaTool?.Shape) switch
+        {
+            (true, ShapeMode.Flatten) => "$betterhoe_hint_mode_marking_grid",
+            (true, _) => "$betterhoe_hint_mode_marking",
+            _ => AltScrollLabel(state),
+        };
     }
 
     /// <summary>Ctrl + Alt + scroll sets the edge blend, as Alt + scroll does for the ramp.</summary>
@@ -265,7 +270,12 @@ internal static class HoeKeyHints
     /// <summary>The place button: the tool's action, or with Shift for the shaping tools, keeping the ground's paint.</summary>
     private static string AttackLabel(State state)
     {
-        return state.Shift && !state.Alt && KeepPaintApplies(state) ? "$betterhoe_hint_keep_paint" : PlaceLabel(state);
+        return (state.Alt, state.Shift) switch
+        {
+            (true, _) when state.AreaTool?.Shape == ShapeMode.Flatten => "$betterhoe_hint_level_grid",
+            (false, true) when KeepPaintApplies(state) => "$betterhoe_hint_keep_paint",
+            _ => PlaceLabel(state),
+        };
     }
 
     /// <summary>Right-click: unmarks ground with Alt, turns the grid on or off with Ctrl, and otherwise opens the menu.</summary>

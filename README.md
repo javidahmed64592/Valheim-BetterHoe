@@ -63,11 +63,12 @@ Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you hold `Shif
 
 ### Level
 
-Flattens the area to the height you aim at, rounded to the build grid's steps ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), so floors built on it line up with the grid. `[Area] Snap Level Height` turns the rounding off.
+Flattens the area to the height you aim at. `Alt+Left-Click` levels to the nearest height on the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
 
 | Key            | Action                                                       |
 | -------------- | ------------------------------------------------------------ |
 | `Left-Click`   | Level the area.                                              |
+| `Alt+Left-Click` | Level the area to the nearest grid height.                 |
 | `Middle-Click` | Lock or unlock the height, to level several areas the same. |
 
 ![Level Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/level_before.png)
