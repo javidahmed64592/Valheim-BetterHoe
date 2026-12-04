@@ -5,7 +5,7 @@
 - **Level to the build grid's heights:** `Shift+Left-Click` with Level ground levels to the nearest height on BetterHammer's grid (its snap distance, or 0.5 m without it), and `Shift+Middle-Click` locks that height, so floors built on the ground line up with the grid. A plain click keeps the exact height. Holding `Shift` at a wall, or at steep ground, shows a grid on it with the height you'd level to.
 - **Mark the ground under BetterHammer's selection:** aim at a selected piece and `Alt+Middle-Click` marks the ground under the whole selection, `Alt+Right-Click` unmarks it.
 - **Keep ground paint is a toggle on `Z`**, in place of holding `Shift`, and the keyhints show whether it's on.
-- **Keyhints follow the keys you hold:** the modifiers on the left say what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool, and the game's mouse and scroll hints along the bottom change while one is held. Laid out like BetterHammer's and PaintBrush's.
+- **Keyhints follow the keys you hold:** the modifiers on the left say what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool, and the game's mouse and scroll hints along the bottom change while one is held. Laid out like BetterHammer's and PaintBrush's, in the same place with the same spacing, so they don't move when you switch tools.
 - **The terrain grid looks like BetterHammer's:** lines at its snap distance (0.5 m by default) and the same size, fade and height above the ground. The ground still changes in whole metres.
 
 ## 0.5.0
