@@ -63,7 +63,7 @@ Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you hold `Shif
 
 ### Level
 
-Flattens the area to the height you aim at.
+Flattens the area to the height you aim at, rounded to the build grid's steps ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), so floors built on it line up with the grid. `[Area] Snap Level Height` turns the rounding off.
 
 | Key            | Action                                                       |
 | -------------- | ------------------------------------------------------------ |

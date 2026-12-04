@@ -71,7 +71,7 @@ internal sealed class GridOverlay
         _fadeStart = config.Bind(section, "Fade Start", 5f,
             new ConfigDescription("Distance in metres from the aim point where grid lines start to fade out (kept below Radius).",
                 new AcceptableValueRange<float>(0f, 32f)));
-        _lift = config.Bind(section, "Lift", 0.08f,
+        _lift = config.Bind(section, "Lift", 0.1f,
             new ConfigDescription("Height in metres above the ground, keeps lines clear of grass and z-fighting.",
                 new AcceptableValueRange<float>(0f, 1f)));
         _lineWidth = config.Bind(section, "Line Width", 0.06f,

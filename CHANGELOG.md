@@ -4,6 +4,8 @@
 
 - **Mark the ground under BetterHammer's selection:** aim at a selected piece and `Alt+Middle-Click` marks the ground under every selected piece, `Alt+Right-Click` unmarks it. The selection glows while the hoe is out. Needs BetterHammer with its API.
 - **Dynamic keyhints**, laid out like BetterHammer's and PaintBrush's: the modifiers on the left, saying what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool; the mouse buttons and scroll wheel along the bottom, changing while a modifier is held to say what each does with it; and the other keys (clear marked ground, brush size, undo, redo) at the bottom right. Holding `Alt` also shows what adding `Ctrl` or `Shift` does.
+- **Level ground snaps to grid heights:** the level it flattens to (and the height middle-click locks) rounds to whole steps of BetterHammer's build grid, or 0.5 m without it, so floors built on levelled ground line up with the grid. `[Area] Snap Level Height` turns it off.
+- The terrain grid's lift matches BetterHammer's build grid (0.1 m above the ground).
 
 ## 0.5.0
 

@@ -20,6 +20,7 @@ internal static class HammerBridge
     private static Func<List<Piece>> _selection;
     private static Func<Piece, bool> _isSelected;
     private static Action _showSelection;
+    private static Func<float> _gridSnap;
 
     private static bool Available
     {
@@ -39,6 +40,16 @@ internal static class HammerBridge
     internal static bool IsSelected(Piece piece)
     {
         return piece != null && Available && _isSelected(piece);
+    }
+
+    /// <summary>
+    /// BetterHammer's build grid snap distance in metres, or null without it (or with a BetterHammer whose API doesn't
+    /// have it yet).
+    /// </summary>
+    internal static float? GridSnapDistance()
+    {
+        Find();
+        return _gridSnap != null ? _gridSnap() : null;
     }
 
     /// <summary>Keeps BetterHammer's selection glowing this frame, while the hoe can mark the ground under it.</summary>
@@ -64,6 +75,14 @@ internal static class HammerBridge
         }
 
         Type api = info.Instance.GetType().Assembly.GetType(ApiType);
+
+        // Added to the API later than the selection, so it's looked for on its own.
+        MethodInfo gridSnap = api?.GetMethod("GridSnapDistance", BindingFlags.Public | BindingFlags.Static);
+        if (gridSnap != null)
+        {
+            _gridSnap = (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), gridSnap);
+        }
+
         MethodInfo selection = api?.GetMethod("Selection", BindingFlags.Public | BindingFlags.Static);
         MethodInfo isSelected = api?.GetMethod("IsSelected", BindingFlags.Public | BindingFlags.Static);
         MethodInfo showSelection = api?.GetMethod("ShowSelection", BindingFlags.Public | BindingFlags.Static);
