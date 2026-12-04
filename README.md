@@ -65,7 +65,7 @@ Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you turn on Ke
 
 Flattens the area to the height you aim at. Hold `Shift` to snap the height to the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), as `Shift` snaps to the grid in BetterHammer, so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
 
-Aim at a wall, or ground steep enough to be one, and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Shift` to see the height on the grid.
+Hold `Shift` while aiming at a wall, or ground steep enough to be one, and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level.
 
 | Key                  | Action                                                       |
 | -------------------- | ------------------------------------------------------------ |

@@ -7,7 +7,7 @@
 - **Level ground to grid heights:** `Shift+Left-Click` with Level ground levels to the nearest height on BetterHammer's build grid (its snap distance, or 0.5 m without it), so floors built on the ground line up with the grid, as `Shift` snaps to the grid in BetterHammer. `Shift+Middle-Click` locks that height for Level ground and the ramp. A plain click keeps the exact height.
 - **Keep ground paint is a toggle on `Z`:** while it's on, Level, Raise, Lower and Ramp change the height without painting dirt. It replaces holding `Shift` when clicking, and its state shows in the keyhints.
 - The terrain grid's lift matches BetterHammer's build grid (0.1 m above the ground).
-- **Grid on walls:** aiming at a wall, or ground steep enough to be one, shows a grid on it, with lines every grid step (BetterHammer's snap distance, or 0.5 m) and, with Level ground, the height a click would level to in gold.
+- **Grid on walls:** holding `Shift` while aiming at a wall, or ground steep enough to be one, shows a grid on it, with lines every grid step (BetterHammer's snap distance, or 0.5 m) and, with Level ground, the height a click would level to in gold.
 - **The terrain grid's lines follow the build grid's spacing:** every 0.5 m by default, like BetterHammer's grid, so the two look the same. The ground still changes in whole metres.
 
 ## 0.5.0

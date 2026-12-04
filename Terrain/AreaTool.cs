@@ -1030,12 +1030,13 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// Aimed at a wall (a built piece's side, or ground steep enough to be one): a grid on it, its lines every grid step up the wall, and for Level ground
+    /// With Shift held, aimed at a wall (a built piece's side, or ground steep enough to be one): a grid on it, its lines every grid step up the wall, and for Level ground
     /// the height a click would level to across it, so where the ground will meet the wall shows against the grid.
     /// </summary>
     private static void ShowWallGrid(HoeTool tool)
     {
-        if (Mathf.Abs(_aimNormal.y) > 0.5f)
+        // Only while Shift (grid heights) is held, so the grid isn't in the way otherwise.
+        if (!Keys.Shift || Mathf.Abs(_aimNormal.y) > 0.5f)
         {
             Overlay.HideWall();
             return;
