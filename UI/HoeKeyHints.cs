@@ -88,6 +88,9 @@ internal static class HoeKeyHints
         /// </summary>
         public HoeTool AreaTool;
 
+        /// <summary>Aiming at a piece selected with BetterHammer, whose ground Alt+clicks mark or unmark.</summary>
+        public bool AimsSelection;
+
         /// <summary>The modifier keys held.</summary>
         public bool Alt;
         public bool Ctrl;
@@ -270,6 +273,7 @@ internal static class HoeKeyHints
     {
         return (state.Alt, state.Ctrl) switch
         {
+            (true, _) when state.AimsSelection && !MarkedRegion.IsEmpty => "$betterhoe_hint_unmark_selection",
             (true, _) when AreaTool.CanMark(state.AreaTool) && !MarkedRegion.IsEmpty => "$betterhoe_hint_unmark",
             (false, true) when AreaTool.GridToggleApplies(state.Player) => "$betterhoe_hint_grid",
             (false, false) when AreaTool.RampStarted => "$betterhoe_hint_ramp_cancel",
@@ -283,6 +287,7 @@ internal static class HoeKeyHints
     {
         return state.Alt switch
         {
+            true when state.AimsSelection => "$betterhoe_hint_mark_selection",
             true when AreaTool.CanMark(state.AreaTool) => "$betterhoe_hint_mark",
             true => null,
             false => LockLabel(state),
@@ -377,6 +382,7 @@ internal static class HoeKeyHints
         Current.Alt = Keys.Alt;
         Current.Ctrl = Keys.Ctrl;
         Current.Shift = Keys.Shift;
+        Current.AimsSelection = Current.Alt && AreaTool.CanMark(Current.AreaTool) && AreaTool.AimedSelection() != null;
 
         // With the menu open, vanilla's row carries the menu's own hints, so it stays, relabelled.
         if (Hud.IsPieceSelectionVisible())

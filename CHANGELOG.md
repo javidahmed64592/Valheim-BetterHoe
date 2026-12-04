@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Mark the ground under BetterHammer's selection:** aim at a selected piece and `Alt+Middle-Click` marks the ground under every selected piece, `Alt+Right-Click` unmarks it. The selection glows while the hoe is out. Needs BetterHammer with its API.
 - **Dynamic keyhints**, laid out like BetterHammer's and PaintBrush's: the modifiers on the left, saying what `Left Alt`, `Left Ctrl` and `Left Shift` do with the selected tool; the mouse buttons and scroll wheel along the bottom, changing while a modifier is held to say what each does with it; and the other keys (clear marked ground, brush size, undo, redo) at the bottom right. Holding `Alt` also shows what adding `Ctrl` or `Shift` does.
 
 ## 0.5.0

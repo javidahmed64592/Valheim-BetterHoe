@@ -118,6 +118,74 @@ internal static class MarkedRegion
     }
 
     /// <summary>
+    /// Marks the cells (such as the ground under BetterHammer's selection) that fit within `maxSize` metres, as
+    /// <see cref="Mark"/> does for an area. Returns how many were newly marked, and in `fits` whether every cell fit.
+    /// </summary>
+    public static int MarkCells(ICollection<(int x, int z)> cells, int maxSize, out bool fits)
+    {
+        fits = true;
+        if (cells.Count == 0)
+        {
+            return 0;
+        }
+
+        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        foreach ((int x, int z) in cells)
+        {
+            minX = Mathf.Min(minX, x);
+            minZ = Mathf.Min(minZ, z);
+            maxX = Mathf.Max(maxX, x + 1);
+            maxZ = Mathf.Max(maxZ, z + 1);
+        }
+
+        Area all = new(minX, minZ, maxX - minX, maxZ - minZ);
+        Area? allowed = AllowedPart(all, maxSize);
+        fits = allowed is Area part && part.Equals(all);
+        if (allowed is not Area room)
+        {
+            return 0;
+        }
+
+        int added = 0;
+        foreach ((int x, int z) in cells)
+        {
+            if (x >= room.MinX && x < room.MaxX && z >= room.MinZ && z < room.MaxZ && Cells.Add((x, z)))
+            {
+                added++;
+            }
+        }
+
+        if (added > 0)
+        {
+            RecalculateBounds();
+            Version++;
+        }
+
+        return added;
+    }
+
+    /// <summary>Unmarks the cells. Returns how many were marked.</summary>
+    public static int UnmarkCells(IEnumerable<(int x, int z)> cells)
+    {
+        int removed = 0;
+        foreach ((int x, int z) cell in cells)
+        {
+            if (Cells.Remove(cell))
+            {
+                removed++;
+            }
+        }
+
+        if (removed > 0)
+        {
+            RecalculateBounds();
+            Version++;
+        }
+
+        return removed;
+    }
+
+    /// <summary>
     /// Unmarks every cell of the area. Returns how many were marked.
     /// </summary>
     public static int Unmark(Area area)

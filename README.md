@@ -8,7 +8,7 @@ Shape terrain on a grid with the hoe: level, smooth, raise, lower, paint and res
 
 - **Equip a hoe**: press `N` to take out a hoe without having one, and again to put it away.
 - **Terrain grid**: a 1 m grid on the ground, matching [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s build grid, with a preview of every change before you click.
-- **Mark ground**: mark any shape, or a whole chunk, and change all of it in one click.
+- **Mark ground**: mark any shape, a whole chunk, or the ground under a building selected with BetterHammer, and change all of it in one click.
 - **New tools**: Ramp, Smooth ground, Lower ground, Reset height, Cultivate and Reset paint.
 - **Edge blend**: height changes curve smoothly into the ground around them instead of leaving a step.
 - **Costs**: shaping the ground is free and painting costs what vanilla charges, with no workbench or stonecutter needed.
@@ -43,6 +43,8 @@ Mark out ground with the brush, then use any tool except Ramp on all of it in on
 | `Alt+Right-Click`  | Unmark the brush's ground. Hold to sweep.                                  |
 | `Backspace`        | Clear all marked ground, or with nothing marked, bring the last back.     |
 | `Left-Click`       | Use the selected tool on all marked ground.                                |
+
+With [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/), aim at a piece you selected with the hammer: `Alt+Middle-Click` marks the ground under the whole selection, and `Alt+Right-Click` unmarks it. Then Level ground makes a flat footprint for the building, or a path runs right up to its walls. The selection glows while the hoe can mark it.
 
 ![Marked Ground](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/selected_region_edit.png)
 
