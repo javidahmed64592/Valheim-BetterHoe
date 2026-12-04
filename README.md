@@ -7,7 +7,7 @@
 Shape terrain on a grid with the hoe: level, smooth, raise, lower, paint and reset exact areas, build smooth ramps, and take out a hoe with one key.
 
 - **Equip a hoe**: press `N` to take out a hoe without having one, and again to put it away.
-- **Terrain grid**: a 1 m grid on the ground, matching [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s build grid, with a preview of every change before you click.
+- **Terrain grid**: a grid on the ground, matching [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s build grid, with a preview of every change before you click.
 - **Mark ground**: mark any shape, a whole chunk, or the ground under a building selected with BetterHammer, and change all of it in one click.
 - **New tools**: Ramp, Smooth ground, Lower ground, Reset height, Cultivate and Reset paint.
 - **Edge blend**: height changes curve smoothly into the ground around them instead of leaving a step.
@@ -15,6 +15,16 @@ Shape terrain on a grid with the hoe: level, smooth, raise, lower, paint and res
 - **Undo and redo** every change made on the grid.
 
 ![Hoe Menu](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/hoe_menu.png)
+
+## Building With BetterHammer, BetterHoe and PaintBrush
+
+These three mods are made to be used together to build tidy bases that look the way you want, and they work the same way: the same modifier keys, the same keyhints and the same grid.
+
+- **[BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)** builds and arranges: a sectioned build menu, a build grid, and selecting, copying and moving pieces, including every piece of one type.
+- **[BetterHoe](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHoe/)** shapes the ground on the same grid: mark the ground under a building selected with the hammer and level it in one click, with `Shift` snapping the height to the hammer's grid.
+- **[PaintBrush](https://thunderstore.io/c/valheim/p/Aestelwen/PaintBrush/)** colours it all: paint the hammer's selection, one type of piece, or every piece as you build it.
+
+Each one works on its own, and the parts that use another turn on when it's installed.
 
 ## Terrain Grid
 
@@ -149,15 +159,25 @@ Pathen, Paved road, Cultivate and Reset paint paint exactly the area, or all mar
 
 ## Keyhints
 
-The keyhints follow the keys you hold, so they show what each key does right now rather than every combination at once. They come in three sections, laid out the same way in [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/) and [PaintBrush](https://thunderstore.io/c/valheim/p/Aestelwen/PaintBrush/): the modifiers on the left, the mouse buttons along the bottom, and every other key at the bottom right.
+The keyhints follow the keys you hold, so they show what each key does right now rather than every combination at once. They're laid out the same way in [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/), [BetterHoe](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHoe/) and [PaintBrush](https://thunderstore.io/c/valheim/p/Aestelwen/PaintBrush/): the modifiers on the left, the mouse buttons along the bottom and every other key at the bottom right.
 
-The left panel shows what each modifier does with the selected tool: `Left Alt` for marking ground, `Left Ctrl` for the width and the grid, and `Left Shift` for the length and, with Level ground and the ramp, the grid height (or the game's aimed height for its own Level ground and Paved road). While `Alt` is held, it shows what adding `Ctrl` (edge blend) or `Shift` (Smooth's noise) does.
+### Modifiers
 
-![Keyhints Left](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints.png)
+They say what each modifier does with the selected tool: `Left Alt` for marking ground, `Left Ctrl` for the width and the grid, and `Left Shift` for the length and, with Level ground and the ramp, the grid height (or the game's aimed height for its own Level ground and Paved road). While `Alt` is held they show what adding `Ctrl` (edge blend) or `Shift` (Smooth's noise) does.
 
-The hints along the bottom show the mouse buttons and the scroll wheel. Hold a modifier and they change to say what each does with it, such as **Mark ground** on the middle button while `Alt` is held, or **Width** on the scroll wheel while `Ctrl` is held. Clearing marked ground, the brush size, Keep ground paint (with whether it's on), undo and redo are at the bottom right.
+![Keyhints Modifiers](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_modifiers.png)
 
-![Keyhints Right](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_right.png)
+### Mouse Buttons
+
+Hold a modifier and the hints along the bottom change to say what each mouse button and the scroll wheel do with it, such as **Mark ground** on the middle button with `Alt`, **Width** on the scroll wheel with `Ctrl`, or **Level to grid height** with `Shift`.
+
+![Keyhints Mouse Buttons](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_mouse.png)
+
+### Other Keys
+
+Clearing marked ground, the brush size, Keep ground paint (with whether it's on), undo and redo.
+
+![Keyhints Other Keys](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_keys.png)
 
 ## Configuration
 
@@ -170,7 +190,7 @@ Each keybind has a key and a `Modifier` (`None`, `Shift`, `Ctrl` or `Alt`), both
 
 - Every player and the server need the mod, because the terrain changes are sent to whoever looks after that piece of ground.
 - Mods that change the hoe's tools or how terrain is edited may clash with the grid.
-- Works alongside [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/): `B` takes out its hammer and `N` this mod's hoe.
+- Works alongside [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/): `B` takes out its hammer and `N` this mod's hoe. Marking the ground under its selection and levelling to its grid's snap distance need BetterHammer 1.6.0 or later.
 - Works with [BetterCamera](https://thunderstore.io/c/valheim/p/Aestelwen/BetterCamera/)'s photo mode: take out a hoe there, or press `N`, to shape the ground from the free camera.
 - If a game update breaks part of the mod, that part turns off on its own and the log says which one; the rest keeps working.
 - This mod has not been tested with a gamepad, only with keyboard and mouse.
