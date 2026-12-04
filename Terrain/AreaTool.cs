@@ -34,6 +34,7 @@ internal static class AreaTool
     private static ConfigEntry<int> _width;
     private static ConfigEntry<int> _length;
     private static ConfigEntry<float> _step;
+    private static ConfigEntry<bool> _keepPaint;
     private static ConfigEntry<int> _maxSize;
     private static ConfigEntry<float> _blend;
     private static ConfigEntry<int> _smoothRadius;
@@ -97,6 +98,8 @@ internal static class AreaTool
     private static int MaxRegionSize => _maxRegionSize.Value;
 
     internal static KeyBinding ClearRegionKey { get; private set; }
+    internal static KeyBinding KeepPaintKey { get; private set; }
+
     internal static KeyBinding BrushKey { get; private set; }
 
     /// <summary>
@@ -135,6 +138,11 @@ internal static class AreaTool
             "What the area under the aim covers: Width x Length, or the quarter, half or whole chunk (the 64 m zones " +
             "the grid outlines) under it, to change or mark a chunk in one go. A half runs the way the camera faces. " +
             "Change it in game with the Brush Size key.");
+        _keepPaint = config.Bind("Area", "Keep Ground Paint", false,
+            "Level, Raise, Lower and Ramp change the height without painting dirt, so paths, paving and grass stay. " +
+            "Toggle it in game with the Keep Ground Paint key.");
+        KeepPaintKey = KeyBinding.Bind(config, "Keybinds", "Keep Ground Paint", KeyCode.P, KeyModifier.None,
+            "Turns Keep Ground Paint on or off: Level, Raise, Lower and Ramp change the height without painting dirt.");
         BrushKey = KeyBinding.Bind(config, "Keybinds", "Brush Size", KeyCode.Y, KeyModifier.None,
             "Switches the area under the aim between Width x Length and a quarter, half or whole chunk.");
 
@@ -313,6 +321,12 @@ internal static class AreaTool
     }
 
     internal static bool HeightLocked => _lockedHeight.HasValue;
+
+    /// <summary>Whether middle-click locks the height: Level ground or the ramp on the grid.</summary>
+    internal static bool LocksHeight(Player player)
+    {
+        return ActiveTool(player)?.Shape is ShapeMode.Flatten or ShapeMode.Ramp;
+    }
 
     internal static bool RampStarted => _rampStart.HasValue;
 
@@ -967,9 +981,22 @@ internal static class AreaTool
             player.Message(MessageHud.MessageType.TopLeft, "$betterhoe_ramp_cancelled");
         }
 
-        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Ramp) && Input.GetMouseButtonDown(2) && !Keys.AnyModifier && HasAim)
+        if (KeepPaintKey.IsDown() && tool.CanKeepPaint)
         {
-            if (_lockedHeight.HasValue)
+            _keepPaint.Value = !_keepPaint.Value;
+            player.Message(MessageHud.MessageType.TopLeft, _keepPaint.Value ? "$betterhoe_keep_paint_on" : "$betterhoe_keep_paint_off");
+        }
+
+        // Shift+middle-click locks the aimed height rounded to the grid; a plain one locks it exactly, or unlocks it.
+        if ((tool.Shape is ShapeMode.Flatten or ShapeMode.Ramp) && Input.GetMouseButtonDown(2) && !Keys.Alt && !Keys.Ctrl && HasAim)
+        {
+            if (Keys.Shift)
+            {
+                _lockedHeight = SnapHeight(_aimPoint.y);
+                player.Message(MessageHud.MessageType.TopLeft,
+                    Localization.instance.Localize("$betterhoe_height_locked", Metres(_lockedHeight.Value)));
+            }
+            else if (_lockedHeight.HasValue)
             {
                 _lockedHeight = null;
                 player.Message(MessageHud.MessageType.TopLeft, "$betterhoe_height_unlocked");
@@ -1021,9 +1048,10 @@ internal static class AreaTool
     private static float GridStep => HammerBridge.GridSnapDistance() ?? 0.5f;
 
     /// <summary>
-    /// For Alt+Left-Click with Level ground: the height rounded to the build grid's steps, BetterHammer's snap distance
-    /// or 0.5 m without it, so floors built on the ground line up with the grid. A plain click levels to the height as
-    /// it is, so ground under a base built off the grid can still be levelled to meet it.
+    /// For Shift+Left-Click with Level ground (and Shift+Middle-Click's lock): the height rounded to the build grid's
+    /// steps, BetterHammer's snap distance or 0.5 m without it, so floors built on the ground line up with the grid. As
+    /// with BetterHammer, Shift snaps to the grid. A plain click levels to the height as it is, so ground under a base
+    /// built off the grid can still be levelled to meet it.
     /// </summary>
     private static float SnapHeight(float height)
     {
@@ -1039,7 +1067,7 @@ internal static class AreaTool
         return tool.Shape switch
         {
             ShapeMode.Smooth => SmoothRadius,
-            ShapeMode.Flatten => Keys.Alt ? SnapHeight(_lockedHeight ?? _aimPoint.y) : _lockedHeight ?? _aimPoint.y,
+            ShapeMode.Flatten => Keys.Shift && !Keys.Alt ? SnapHeight(_lockedHeight ?? _aimPoint.y) : _lockedHeight ?? _aimPoint.y,
             ShapeMode.Raise => Step,
             ShapeMode.Lower => -Step,
             _ => 0f,
@@ -1108,13 +1136,16 @@ internal static class AreaTool
     }
 
     /// <summary>
-    /// Whether this use paints the ground: tools with a paint do, except that Shift+click keeps the ground's paint
-    /// for the tools that shape it.
+    /// Whether this use paints the ground: tools with a paint do, except that the tools that shape it leave the paint
+    /// as it is while Keep Ground Paint is on.
     /// </summary>
     private static bool Paints(HoeTool tool)
     {
-        return tool.Paint != null && !(tool.KeepsPaintWithShift && Keys.Shift);
+        return tool.Paint != null && !(tool.CanKeepPaint && KeepPaint);
     }
+
+    /// <summary>Keep Ground Paint, toggled with its key: the shaping tools change the height without painting dirt.</summary>
+    internal static bool KeepPaint => _keepPaint.Value;
 
     private static TerrainEdits BuildEdits(HoeTool tool, Area area, float value, IReadOnlyDictionary<(int x, int z), float> band)
     {

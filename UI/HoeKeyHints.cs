@@ -55,6 +55,9 @@ internal static class HoeKeyHints
     /// </summary>
     private const string BrushKey = "@brush";
 
+    /// <summary>In a hint's keys, the configured key that toggles Keep Ground Paint.</summary>
+    private const string KeepPaintKey = "@keeppaint";
+
     private const float LabelFontSize = 16f;
     private const float KeyHeight = 32f;
     private const float RowSpacing = 12f;
@@ -131,6 +134,16 @@ internal static class HoeKeyHints
         new Hint { Keys = [UndoKey], Label = _ => UndoHistory.CanUndo ? "$betterhoe_hint_undo" : null },
         new Hint { Keys = [RedoKey], Label = _ => UndoHistory.CanRedo ? "$betterhoe_hint_redo" : null },
         new Hint { Keys = [ClearRegionKey], Label = ClearRegionLabel },
+        new Hint
+        {
+            Keys = [KeepPaintKey],
+            Label = s => (KeepPaintApplies(s), AreaTool.KeepPaint) switch
+            {
+                (true, true) => "$betterhoe_hint_keep_paint_on",
+                (true, false) => "$betterhoe_hint_keep_paint_off",
+                _ => null,
+            },
+        },
         new Hint { Keys = [BrushKey], Label = s => AreaTool.CanMark(s.AreaTool) ? "$betterhoe_hint_brush" : null },
     ];
 
@@ -140,13 +153,13 @@ internal static class HoeKeyHints
     private static readonly string[][] PanelLabels =
     [
         [
-            "$betterhoe_hint_mode_marking", "$betterhoe_hint_mode_marking_grid", "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_smooth_radius",
+            "$betterhoe_hint_mode_marking", "$betterhoe_hint_step", "$betterhoe_hint_blend", "$betterhoe_hint_smooth_radius",
             "$betterhoe_hint_mode_size", "$betterhoe_hint_width", "$betterhoe_hint_grid", "$betterhoe_hint_noise",
-            "$betterhoe_hint_mode_length", "$betterhoe_hint_length", "$betterhoe_hint_keep_paint", "$betterhoe_hint_altplace",
+            "$betterhoe_hint_mode_length_grid", "$betterhoe_hint_length", "$betterhoe_hint_grid_height", "$betterhoe_hint_altplace",
         ],
         [
             "$betterhoe_hint_undo", "$betterhoe_hint_redo", "$betterhoe_hint_clear_region", "$betterhoe_hint_restore_region",
-            "$betterhoe_hint_brush",
+            "$betterhoe_hint_brush", "$betterhoe_hint_keep_paint_on", "$betterhoe_hint_keep_paint_off",
         ],
     ];
 
@@ -162,10 +175,10 @@ internal static class HoeKeyHints
         return state.AreaTool != null && state.AreaTool.Shape != ShapeMode.Ramp && !AreaTool.ChunkBrush;
     }
 
-    /// <summary>Shift + place keeps the ground's paint, for the shaping tools (the ramp once it's started).</summary>
+    /// <summary>The shaping tools, which Keep Ground Paint applies to.</summary>
     private static bool KeepPaintApplies(State state)
     {
-        return state.AreaTool != null && state.AreaTool.KeepsPaintWithShift && (state.AreaTool != HoeTool.Ramp || AreaTool.RampStarted);
+        return state.AreaTool != null && state.AreaTool.CanKeepPaint;
     }
 
     /// <summary>
@@ -192,12 +205,7 @@ internal static class HoeKeyHints
     /// <summary>Left Alt: marking ground, or with a tool that can't mark, what it does to the scroll wheel.</summary>
     private static string AltLabel(State state)
     {
-        return (AreaTool.CanMark(state.AreaTool), state.AreaTool?.Shape) switch
-        {
-            (true, ShapeMode.Flatten) => "$betterhoe_hint_mode_marking_grid",
-            (true, _) => "$betterhoe_hint_mode_marking",
-            _ => AltScrollLabel(state),
-        };
+        return AreaTool.CanMark(state.AreaTool) ? "$betterhoe_hint_mode_marking" : AltScrollLabel(state);
     }
 
     /// <summary>Ctrl + Alt + scroll sets the edge blend, as Alt + scroll does for the ramp.</summary>
@@ -220,17 +228,21 @@ internal static class HoeKeyHints
         };
     }
 
-    /// <summary>Left Shift: the length and keeping the ground's paint; while Alt is held, Smooth's noise.</summary>
+    /// <summary>
+    /// Left Shift: the length, and for Level ground and the ramp snapping the height to the grid, as Shift snaps to the
+    /// grid in BetterHammer; while Alt is held, Smooth's noise.
+    /// </summary>
     private static string ShiftLabel(State state)
     {
-        return (state.Alt, LengthApplies(state), KeepPaintApplies(state)) switch
+        bool grid = AreaTool.LocksHeight(state.Player);
+        return (state.Alt, LengthApplies(state), grid) switch
         {
             (true, _, _) when state.AreaTool == HoeTool.Smooth => "$betterhoe_hint_noise",
             (true, _, _) => null,
             (false, false, false) when AltPlaceApplies(state) => "$betterhoe_hint_altplace",
-            (false, true, true) => "$betterhoe_hint_mode_length",
+            (false, true, true) => "$betterhoe_hint_mode_length_grid",
             (false, true, false) => "$betterhoe_hint_length",
-            (false, false, true) => "$betterhoe_hint_keep_paint",
+            (false, false, true) => "$betterhoe_hint_grid_height",
             _ => null,
         };
     }
@@ -267,13 +279,12 @@ internal static class HoeKeyHints
         return player.InRepairMode() || !player.CanRotatePiece() || player.GetPlacementStatus() == Player.PlacementStatus.NoRayHits;
     }
 
-    /// <summary>The place button: the tool's action, or with Shift for the shaping tools, keeping the ground's paint.</summary>
+    /// <summary>The place button: the tool's action, or with Shift for Level ground, levelling to the grid height.</summary>
     private static string AttackLabel(State state)
     {
         return (state.Alt, state.Shift) switch
         {
-            (true, _) when state.AreaTool?.Shape == ShapeMode.Flatten => "$betterhoe_hint_level_grid",
-            (false, true) when KeepPaintApplies(state) => "$betterhoe_hint_keep_paint",
+            (false, true) when state.AreaTool?.Shape == ShapeMode.Flatten => "$betterhoe_hint_level_grid",
             _ => PlaceLabel(state),
         };
     }
@@ -292,15 +303,17 @@ internal static class HoeKeyHints
         };
     }
 
-    /// <summary>Middle-click: marks ground with Alt, and otherwise locks the height.</summary>
+    /// <summary>Middle-click: marks ground with Alt, locks the grid height with Shift, and otherwise locks the height.</summary>
     private static string RemoveLabel(State state)
     {
-        return state.Alt switch
+        return (state.Alt, state.Shift) switch
         {
-            true when state.AimsSelection => "$betterhoe_hint_mark_selection",
-            true when AreaTool.CanMark(state.AreaTool) => "$betterhoe_hint_mark",
-            true => null,
-            false => LockLabel(state),
+            (true, _) when state.AimsSelection => "$betterhoe_hint_mark_selection",
+            (true, _) when AreaTool.CanMark(state.AreaTool) => "$betterhoe_hint_mark",
+            (true, _) => null,
+            (false, true) when !state.Ctrl && AreaTool.LocksHeight(state.Player) => "$betterhoe_hint_lock_grid",
+            (false, true) => null,
+            _ => LockLabel(state),
         };
     }
 
@@ -701,6 +714,7 @@ internal static class HoeKeyHints
                 RedoKey => UndoHistory.RedoKey,
                 ClearRegionKey => AreaTool.ClearRegionKey,
                 BrushKey => AreaTool.BrushKey,
+                KeepPaintKey => AreaTool.KeepPaintKey,
                 _ => null,
             };
             if (binding == null)

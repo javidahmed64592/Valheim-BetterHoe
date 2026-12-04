@@ -54,24 +54,25 @@ With [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)
 
 The height tools preview the new surface in blue. Their edges blend into the ground around them in a smooth curve, previewed in violet.
 Like vanilla, ground can't move more than 8 m from its natural height.
-Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you hold `Shift` when you click.
+Level, Ramp, Raise and Lower also paint dirt like vanilla, unless you turn on Keep ground paint with `P`, so paths, paving and grass stay. It stays on until you press `P` again.
 
 | Key                | Action                                                       |
 | ------------------ | ------------------------------------------------------------ |
 | `Ctrl+Alt+Scroll`  | Edge blend: 0, 1, 2, 3, 4 or 6 m (0 for none).               |
-| `Shift+Left-Click` | Change the height without painting dirt.                    |
+| `P`                | Keep ground paint on or off: change the height without painting dirt. |
 
 ### Level
 
-Flattens the area to the height you aim at. `Alt+Left-Click` levels to the nearest height on the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
+Flattens the area to the height you aim at. Hold `Shift` to snap the height to the build grid instead ([BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/)'s snap distance, or 0.5 m without it), as `Shift` snaps to the grid in BetterHammer, so floors built on it line up with the grid. A plain click keeps the exact height, so ground under a base built off the grid can still be levelled to meet it.
 
-Aim at a wall and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Alt` to see the rounded height.
+Aim at a wall and a grid shows on it, with a line every grid step up the wall and the height a click would level to across it in gold, so you can see where the ground will meet the wall before you level. Hold `Shift` to see the height on the grid.
 
-| Key            | Action                                                       |
-| -------------- | ------------------------------------------------------------ |
-| `Left-Click`   | Level the area.                                              |
-| `Alt+Left-Click` | Level the area to the nearest grid height.                 |
-| `Middle-Click` | Lock or unlock the height, to level several areas the same. |
+| Key                  | Action                                                       |
+| -------------------- | ------------------------------------------------------------ |
+| `Left-Click`         | Level the area.                                              |
+| `Shift+Left-Click`   | Level the area to the nearest grid height.                   |
+| `Middle-Click`       | Lock or unlock the height, to level several areas the same.  |
+| `Shift+Middle-Click` | Lock the nearest grid height.                                |
 
 ![Level Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/level_before.png)
 
@@ -88,6 +89,7 @@ Builds a constant slope between two points, with sides that blend into the groun
 | `Ctrl+Scroll`  | Ramp width.                                                         |
 | `Alt+Scroll`   | Edge blend (`Ctrl+Alt+Scroll` works too).                           |
 | `Middle-Click` | Lock or unlock the height; each end uses it if it's on.             |
+| `Shift+Middle-Click` | Lock the nearest grid height.                                  |
 
 ![Ramp Before](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/ramp_before.png)
 
@@ -149,11 +151,11 @@ Pathen, Paved road, Cultivate and Reset paint paint exactly the area, or all mar
 
 The keyhints follow the keys you hold, so they show what each key does right now rather than every combination at once. They come in three sections, laid out the same way in [BetterHammer](https://thunderstore.io/c/valheim/p/Aestelwen/BetterHammer/) and [PaintBrush](https://thunderstore.io/c/valheim/p/Aestelwen/PaintBrush/): the modifiers on the left, the mouse buttons along the bottom, and every other key at the bottom right.
 
-The left panel shows what each modifier does with the selected tool: `Left Alt` for marking ground, `Left Ctrl` for the width and the grid, and `Left Shift` for the length and keeping the ground's paint (or the game's aimed height for its own Level ground and Paved road). While `Alt` is held, it shows what adding `Ctrl` (edge blend) or `Shift` (Smooth's noise) does.
+The left panel shows what each modifier does with the selected tool: `Left Alt` for marking ground, `Left Ctrl` for the width and the grid, and `Left Shift` for the length and, with Level ground and the ramp, the grid height (or the game's aimed height for its own Level ground and Paved road). While `Alt` is held, it shows what adding `Ctrl` (edge blend) or `Shift` (Smooth's noise) does.
 
 ![Keyhints Left](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints.png)
 
-The hints along the bottom show the mouse buttons and the scroll wheel. Hold a modifier and they change to say what each does with it, such as **Mark ground** on the middle button while `Alt` is held, or **Width** on the scroll wheel while `Ctrl` is held. Clearing marked ground, the brush size, undo and redo are at the bottom right.
+The hints along the bottom show the mouse buttons and the scroll wheel. Hold a modifier and they change to say what each does with it, such as **Mark ground** on the middle button while `Alt` is held, or **Width** on the scroll wheel while `Ctrl` is held. Clearing marked ground, the brush size, Keep ground paint (with whether it's on), undo and redo are at the bottom right.
 
 ![Keyhints Right](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/keyhints_right.png)
 

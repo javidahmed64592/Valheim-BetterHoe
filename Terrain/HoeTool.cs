@@ -10,7 +10,7 @@ internal enum ShapeMode { None = 0, Flatten = 1, Raise = 2, Lower = 3, Reset = 4
 /// <summary>
 /// What a hoe piece does inside the area: a height change, a paint, or both. Vanilla's level, raise and dig
 /// operations all paint dirt as well, so Level, Raise, Lower and Ramp do too, unless Shift is held to keep the
-/// ground's paint (<see cref="KeepsPaintWithShift"/>). Smooth and Reset height only change the height.
+/// ground's paint (<see cref="CanKeepPaint"/>). Smooth and Reset height only change the height.
 /// </summary>
 internal sealed class HoeTool
 {
@@ -30,7 +30,8 @@ internal sealed class HoeTool
     /// <summary>
     /// True for the tools that shape the ground and paint it dirt, which Shift+click uses without painting.
     /// </summary>
-    public bool KeepsPaintWithShift => Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower or ShapeMode.Ramp;
+    /// <summary>The tools that shape the ground, which can leave its paint (see AreaTool's Keep Ground Paint).</summary>
+    public bool CanKeepPaint => Shape is ShapeMode.Flatten or ShapeMode.Raise or ShapeMode.Lower or ShapeMode.Ramp;
 
     /// <summary>
     /// The paint the tool puts on the area, or null if it leaves the paint alone.
