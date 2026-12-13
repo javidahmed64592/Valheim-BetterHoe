@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- **Run while levelling to a locked height:** with the height locked, Level ground uses it as it is even while `Shift` is held, so you can run and keep levelling. Before, `Shift` rounded the locked height to the grid.
+
 ## 1.0.1
 
 - The mod's safety net for game updates no longer wraps the game's item and prefab startup methods, which Jotunn tracks; doing so could drop the game to a few frames a second. Nothing changes in play.

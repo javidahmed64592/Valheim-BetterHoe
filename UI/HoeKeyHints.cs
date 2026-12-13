@@ -286,12 +286,15 @@ internal static class HoeKeyHints
         return player.InRepairMode() || !player.CanRotatePiece() || player.GetPlacementStatus() == Player.PlacementStatus.NoRayHits;
     }
 
-    /// <summary>The place button: the tool's action, or with Shift for Level ground, levelling to the grid height.</summary>
+    /// <summary>
+    /// The place button: the tool's action, or with Shift for Level ground, levelling to the grid height, unless the
+    /// height is locked (a locked height is used as it is, so you can run while levelling).
+    /// </summary>
     private static string AttackLabel(State state)
     {
         return (state.Alt, state.Shift) switch
         {
-            (false, true) when state.AreaTool?.Shape == ShapeMode.Flatten => "$betterhoe_hint_level_grid",
+            (false, true) when state.AreaTool?.Shape == ShapeMode.Flatten && !AreaTool.HeightLocked => "$betterhoe_hint_level_grid",
             _ => PlaceLabel(state),
         };
     }
