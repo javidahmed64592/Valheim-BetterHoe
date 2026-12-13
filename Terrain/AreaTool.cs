@@ -1053,7 +1053,8 @@ internal static class AreaTool
     /// For Shift+Left-Click with Level ground (and Shift+Middle-Click's lock): the height rounded to the build grid's
     /// steps, BetterHammer's snap distance or 0.5 m without it, so floors built on the ground line up with the grid. As
     /// with BetterHammer, Shift snaps to the grid. A plain click levels to the height as it is, so ground under a base
-    /// built off the grid can still be levelled to meet it.
+    /// built off the grid can still be levelled to meet it. A locked height is used as it is, Shift or not, so you
+    /// can run (Shift) while levelling to it.
     /// </summary>
     private static float SnapHeight(float height)
     {
@@ -1069,7 +1070,7 @@ internal static class AreaTool
         return tool.Shape switch
         {
             ShapeMode.Smooth => SmoothRadius,
-            ShapeMode.Flatten => Keys.Shift && !Keys.Alt ? SnapHeight(_lockedHeight ?? _aimPoint.y) : _lockedHeight ?? _aimPoint.y,
+            ShapeMode.Flatten => _lockedHeight ?? (Keys.Shift && !Keys.Alt ? SnapHeight(_aimPoint.y) : _aimPoint.y),
             ShapeMode.Raise => Step,
             ShapeMode.Lower => -Step,
             _ => 0f,
