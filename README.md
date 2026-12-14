@@ -183,6 +183,7 @@ Clearing marked ground, the brush size, Keep ground paint (with whether it's on)
 
 Settings are in the BepInEx config file `javidahmed64592.betterhoe.cfg`.
 Settings marked "(Synced with server)" use the server's values.
+Changes saved to the file apply straight away, in game or on a server; a server sends its synced settings to every player.
 Each keybind has a key and a `Modifier` (`None`, `Shift`, `Ctrl` or `Alt`), both picked from a list, so combos like Shift + B can be bound.
 `DisabledFeatures` under `[Debug]` is for testing: it turns parts of the mod off by name. Leave it empty to play normally.
 

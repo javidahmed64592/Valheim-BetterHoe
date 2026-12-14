@@ -39,10 +39,12 @@ public class BetterHoePlugin : BaseUnityPlugin
         }
 
         HoePieces.Register();
+        ConfigReload.Watch(this, Logger);
     }
 
     private void OnDestroy()
     {
+        ConfigReload.Stop();
         _harmony?.UnpatchSelf();
         AreaTool.Destroy();
     }
