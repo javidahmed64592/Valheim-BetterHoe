@@ -164,6 +164,17 @@ internal static class AreaTool
                 "while Smooth ground is selected.",
                 new AcceptableValueRange<float>(Noises[0], Noises[Noises.Length - 1])));
 
+        // Hand-edited values that aren't one of the scroll steps go back to the default, now and when the file is
+        // reloaded.
+        CheckSteps();
+        _noise.SettingChanged += (_, _) => CheckSteps();
+        _smoothRadius.SettingChanged += (_, _) => CheckSteps();
+        _blend.SettingChanged += (_, _) => CheckSteps();
+        _step.SettingChanged += (_, _) => CheckSteps();
+    }
+
+    private static void CheckSteps()
+    {
         if (Array.IndexOf(Noises, _noise.Value) < 0)
         {
             _noise.Value = 0f;

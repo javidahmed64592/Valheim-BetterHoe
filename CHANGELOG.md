@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Settings apply live:** saving the config file applies the changes straight away, in game or on a server, without a restart. On a server, synced settings reach every player. The log lists the settings that changed. A step, blend, smoothing radius or noise that isn't one of the scroll steps goes back to its default when the file is reloaded too, not only at startup.
+
 ## 1.0.2
 
 - **Run while levelling to a locked height:** with the height locked, Level ground uses it as it is even while `Shift` is held, so you can run and keep levelling. Before, `Shift` rounded the locked height to the grid.
