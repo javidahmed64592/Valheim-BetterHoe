@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Settings apply live:** saving the config file applies the changes straight away, in game or on a server, without a restart. On a server, synced settings reach every player. The log lists the settings that changed. A step, blend, smoothing radius or noise that isn't one of the scroll steps goes back to its default when the file is reloaded too, not only at startup.
 
