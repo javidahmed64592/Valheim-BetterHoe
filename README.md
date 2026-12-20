@@ -12,7 +12,7 @@ Shape terrain on a grid with the hoe: level, smooth, raise, lower, paint and res
 - **New tools**: Ramp, Smooth ground, Lower ground, Reset height, Cultivate and Reset paint.
 - **Edge blend**: height changes curve smoothly into the ground around them instead of leaving a step.
 - **Costs**: shaping the ground is free and painting costs what vanilla charges, with no workbench or stonecutter needed.
-- **Undo and redo** every change made on the grid.
+- **Undo and redo** every change made with the hoe, on the grid or with vanilla's brush.
 
 ![Hoe Menu](https://github.com/javidahmed64592/Valheim-BetterHoe/raw/main/images/hoe_menu.png)
 
@@ -153,7 +153,7 @@ Pathen, Paved road, Cultivate and Reset paint paint exactly the area, or all mar
 | `Ctrl+Z` | Undo the last terrain change.   |
 | `Ctrl+Y` | Redo the last change you undid. |
 
-- Covers every change made on the grid. Changes made with the grid off use vanilla's brush and can't be undone.
+- Covers every change made with the hoe, on the grid and with the grid off.
 - Free, and materials aren't refunded. Nothing happens if the ground isn't loaded or is behind someone else's ward.
 - Holds 50 changes until you log out. A new change clears what you could redo.
 

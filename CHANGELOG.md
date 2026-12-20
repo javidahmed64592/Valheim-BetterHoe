@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Undo with the grid off:** changes made with vanilla's round brushes can now be undone and redone with `Ctrl+Z` and `Ctrl+Y`, like changes made on the grid.
 - The mod's safety net for game updates takes less time each frame. Nothing changes in play.
 
 ## 1.1.0
