@@ -14,7 +14,7 @@ It belongs with BetterHammer and PaintBrush. What the three share is in the [Mod
 2. **The tools** (`Pieces/`): the game's own, plus Ramp, Smooth ground, Lower ground, Reset height, Cultivate and Reset paint. The new ones are copies of the game's pieces for their ghost, sounds and dust. Their terrain operation never runs.
 3. **The area** (`Terrain/`): `AreaTool` picks the ground to change, the brush under the aim or everything that is marked, and works out a new height or paint for each vertex. The preview (`Grid/`) shows the same numbers.
 4. **The edit** goes to the owner of each piece of terrain with our own RPCs, `BetterHoe_Edit` and `BetterHoe_Restore`. The game's terrain edits carry only a prefab and a position, which limits them to its round brushes.
-5. **Undo** (`History/`) keeps the raw terrain data from before each edit and puts exactly that back.
+5. **Undo** (`History/`) keeps the raw terrain data from before each edit and puts exactly that back. With the grid off, the game's own brush is captured the same way, just before it applies.
 
 ### Terrain Facts
 
@@ -47,6 +47,5 @@ Everyone needs the mod (`EveryoneMustHaveMod`), because whoever owns the terrain
 
 ## Ideas, Not Planned
 
-- Undo for edits made with the game's own round brushes, with the grid off
 - One switch for the grids of the hoe and the hammer
 - Testing with a gamepad
